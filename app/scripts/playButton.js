@@ -8,7 +8,7 @@ if (playBtn) {
     window.launcher.playGame?.();
 
     setTimeout(() => {
-      playBtn.textContent = "Play WTF";
+      playBtn.textContent = "Play";
       playBtn.disabled = false;
     }, 5000);
   };
