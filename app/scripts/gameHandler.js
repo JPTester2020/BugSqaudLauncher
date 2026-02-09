@@ -1,6 +1,4 @@
-const btn = document.getElementById("close-game");
-
-btn.onclick = async () => {
-    await window.gameControl.killGame();
-    alert("Game closed!");
+document.getElementById("close-game").onclick = async () => {
+  await window.gameControl.killGame();
+  alert("Game closed!");
 };

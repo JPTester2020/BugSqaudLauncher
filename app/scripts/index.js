@@ -5,4 +5,5 @@ document.addEventListener("DOMContentLoaded", () => {
   import("./repairPopup.js");
   import("./graphicsSettings.js");
   import("./gameHandler.js");
+  import("./LoadLatestUpdates.js")
 });

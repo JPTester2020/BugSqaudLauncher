@@ -2,6 +2,9 @@ const { app, BrowserWindow, ipcMain, shell } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const vdf = require("vdf");
+const ps = require("ps-node");
+const treeKill = require("tree-kill");
+
 
 let mainWindow;
 
@@ -46,6 +49,7 @@ function createWindow() {
   });
 
   mainWindow.loadFile(path.join(__dirname, "app", "index.html"));
+  mainWindow.webContents.openDevTools();
 
   mainWindow.on("closed", () => {
     mainWindow = null;
@@ -72,13 +76,37 @@ ipcMain.on("window-close", () => {
   app.quit();
 });
 
-const { killGame } = require("./gameManager");
-
 // Kill the game when launcher quits
 app.on("before-quit", async (event) => {
   await killGame();
 });
 
+
+async function findGameProcesses(exeName) {
+  return new Promise((resolve, reject) => {
+    ps.lookup({ command: exeName }, (err, resultList) => {
+      if (err) return reject(err);
+      const pids = resultList.map(p => p.pid);
+      resolve(pids);
+    });
+  });
+}
+
+async function killGame() {
+  const pids = await findGameProcesses("WTFWaifuTacticalForce.exe"); // replace with your exe
+  pids.forEach(pid => {
+    treeKill(pid, "SIGKILL", err => {
+      if (err) console.error("Failed to kill PID", pid, err);
+      else console.log("Killed game PID:", pid);
+    });
+  });
+}
+
+// IPC to allow renderer/preload to call killGame
+ipcMain.handle("kill-game", async () => {
+  await killGame();
+  return true;
+});
 
 // ===== App lifecycle =====
 app.whenReady().then(createWindow);
