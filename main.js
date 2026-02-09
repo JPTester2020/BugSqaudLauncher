@@ -1,12 +1,26 @@
 const { app, BrowserWindow, ipcMain, shell } = require("electron");
 const path = require("path");
 const fs = require("fs");
+const vdf = require("vdf");
 
 let mainWindow;
 
-// ===== Game paths =====
-const gamePath = "C:\\Program Files (x86)\\Steam\\steamapps\\common\\YourGame";
-const eacFile = path.join(gamePath, "EasyAntiCheat", "EasyAntiCheat.sys");
+function findGamePath(appId, gameFolderName) {
+  const steamPath = "C:\\Program Files (x86)\\Steam";
+  const libraries = vdf.parse(
+    fs.readFileSync(path.join(steamPath, "steamapps/libraryfolders.vdf"), "utf8")
+  ).libraryfolders;
+
+  for (const lib of Object.values(libraries)) {
+    const gamePath = path.join(lib.path, "steamapps", "common", gameFolderName);
+    if (fs.existsSync(gamePath)) return gamePath;
+  }
+  return null;
+}
+
+const gamePath = findGamePath(3708350, "WTF Waifu Tactical Force Playtest");
+
+const eacFile = path.join(gamePath, "EasyAntiCheat");
 
 // ===== Helpers =====
 function checkGameFiles() {
