@@ -93,7 +93,7 @@ async function findGameProcesses(exeName) {
 }
 
 async function killGame() {
-  const pids = await findGameProcesses("WorldsGame.exe");
+  const pids = await findGameProcesses("WorldsGame-Win64-Shipping.exe");
   pids.forEach(pid => {
     treeKill(pid, "SIGKILL", err => {
       if (err) console.error("Failed to kill PID", pid, err);
