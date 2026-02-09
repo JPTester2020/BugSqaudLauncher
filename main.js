@@ -67,6 +67,10 @@ ipcMain.on("launch-game", () => {
   }
 });
 
+ipcMain.handle("open-logs", async () => {
+    const debuggerPath = path.join(app.getAppPath(), "app", "pages", "debugger");
+    await shell.openPath(debuggerPath);
+});
 // Window controls
 ipcMain.on("window-minimize", () => {
   if (mainWindow) mainWindow.minimize();

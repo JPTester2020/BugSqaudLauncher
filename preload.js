@@ -45,6 +45,10 @@ contextBridge.exposeInMainWorld("electronAPI", {
   openSteam: (url) => shell.openExternal(url),
 });
 
+contextBridge.exposeInMainWorld("debuggerAPI", {
+    openLogs: () => ipcRenderer.invoke("open-logs")
+});
+
 contextBridge.exposeInMainWorld("openExternal", url => {
   shell.openExternal(url);
 });
