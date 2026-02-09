@@ -52,3 +52,7 @@ contextBridge.exposeInMainWorld("debuggerAPI", {
 contextBridge.exposeInMainWorld("openExternal", url => {
   shell.openExternal(url);
 });
+
+contextBridge.exposeInMainWorld("processUtils", {
+  findProcess: (name) => ipcRenderer.invoke("find-process", name)
+});

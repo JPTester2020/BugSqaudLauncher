@@ -3,6 +3,7 @@ const path = require("path");
 const fs = require("fs");
 const vdf = require("vdf");
 const ps = require("ps-node");
+const psList = require("ps-list").default || require("ps-list");
 const treeKill = require("tree-kill");
 
 
@@ -126,26 +127,11 @@ async function findGameProcesses(exeName) {
   });
 }
 
-async function killGame() {
-  const exeName = "WorldsGame-Win64-Shipping.exe";
-  const pids = await findGameProcesses(exeName);
-
-  if (pids.length === 0) return console.log("No running game processes found.");
-
-  // Use Windows taskkill gracefully (no SIGKILL)
-  const { exec } = require("child_process");
-  pids.forEach(pid => {
-    exec(`taskkill /PID ${pid} /T`, (err, stdout, stderr) => {
-      if (err) console.error(`Failed to close PID ${pid}:`, err);
-      else console.log(`Closed game PID ${pid} gracefully.`);
-    });
-  });
-}
-
-// IPC to allow renderer/preload to call killGame
-ipcMain.handle("kill-game", async () => {
-  await killGame();
-  return true;
+ipcMain.handle("find-process", async (_, processName) => {
+  const processes = await psList(); // <- now works
+  return processes
+    .filter(p => p.name.toLowerCase().includes(processName.toLowerCase()))
+    .map(p => p.pid);
 });
 
 // ===== App lifecycle =====
