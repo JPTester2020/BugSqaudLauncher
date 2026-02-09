@@ -54,5 +54,6 @@ contextBridge.exposeInMainWorld("openExternal", url => {
 });
 
 contextBridge.exposeInMainWorld("processUtils", {
-  findProcess: (name) => ipcRenderer.invoke("find-process", name)
+  findProcess: (name) => ipcRenderer.invoke("find-process", name),
+  killProcess: (pid) => ipcRenderer.invoke("kill-process", pid)
 });

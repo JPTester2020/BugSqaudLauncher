@@ -123,6 +123,19 @@ ipcMain.handle("find-process", async (_, processName) => {
     .map(p => p.pid);
 });
 
+ipcMain.handle("kill-process", async (_, pid) => {
+  return new Promise((resolve, reject) => {
+    treeKill(pid, "SIGKILL", (err) => {
+      if (err) {
+        console.error(`Failed to kill process ${pid}:`, err);
+        return reject(err.message || err);
+      }
+      console.log(`Process ${pid} killed successfully.`);
+      resolve(true);
+    });
+  });
+});
+
 // ===== App lifecycle =====
 app.whenReady().then(createWindow);
 
