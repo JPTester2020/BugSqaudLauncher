@@ -7,4 +7,5 @@ document.addEventListener("DOMContentLoaded", () => {
   import("./gameHandler.js");
   import("./LoadLatestUpdates.js")
   import("./openLogs.js");
+  import("./Updater.js");
 });

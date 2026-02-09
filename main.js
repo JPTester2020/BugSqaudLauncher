@@ -2,10 +2,13 @@ const { app, BrowserWindow, ipcMain, shell } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const vdf = require("vdf");
-const ps = require("ps-node");
 const psList = require("ps-list").default || require("ps-list");
 const treeKill = require("tree-kill");
+const { autoUpdater } = require("electron-updater");
+const log = require("electron-log");
 
+log.transports.file.level = "info";
+autoUpdater.logger = log;
 
 let mainWindow;
 
@@ -137,8 +140,22 @@ ipcMain.handle("kill-process", async (_, pid) => {
 });
 
 // ===== App lifecycle =====
-app.whenReady().then(createWindow);
+app.whenReady().then(async () => {
+  createWindow();
+  await autoUpdater.checkForUpdatesAndNotify();
+});
+
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
+});
+
+// Listen for renderer requests to update
+ipcMain.on("update-app", () => {
+  autoUpdater.checkForUpdates();
+});
+
+// When update is downloaded, tell user to restart
+autoUpdater.on("update-downloaded", () => {
+  autoUpdater.quitAndInstall();
 });
