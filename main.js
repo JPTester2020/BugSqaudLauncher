@@ -72,6 +72,14 @@ ipcMain.on("window-close", () => {
   app.quit();
 });
 
+const { killGame } = require("./gameManager");
+
+// Kill the game when launcher quits
+app.on("before-quit", async (event) => {
+  await killGame();
+});
+
+
 // ===== App lifecycle =====
 app.whenReady().then(createWindow);
 
