@@ -1,0 +1,11 @@
+/* =====================
+   Launcher Layout
+===================== */
+
+.launcher {
+  width: 1120px;
+  height: 660px;
+  display: flex;
+  gap: 18px;
+  padding: 24px; 
+}

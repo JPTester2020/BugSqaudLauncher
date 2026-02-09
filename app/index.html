@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Waifu Tactical Force – Launcher</title>
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+
+<body>
+  <!-- Window controls -->
+  <header class="window-controls" aria-label="Window controls">
+    <button id="minimize-button" aria-label="Minimize window"><i class="fa-solid fa-compress"></i></button>
+    <button id="close-button" aria-label="Close window"><i class="fa-solid fa-circle-xmark"></i></button>
+  </header>
+
+  <!-- Launcher frame -->
+  <main class="launcher">
+    <!-- Left panel -->
+    <aside class="panel panel-stats">
+      <nav class="combat-stats" aria-label="Game selection">
+        <header class="game-selection">Concept Idea for WTF</header>
+        <button class="game-btn active">Updates</button>
+        <div class="update-box">
+          <p><strong>Latest Update:</strong> Patch 1.2.0 - "Rising Storm"</p>
+          <ul>
+            <li>New Map: "Skyline Showdown" - A vertical cityscape with dynamic weather effects.</li>
+            <li>New Character: "Kitsune" - A nimble assassin </li>
+            <li>Weapon Balancing: Adjusted damage and recoil for several popular weapons.</li>
+          </ul>
+        </div>
+
+
+        <!-- Toast container -->
+        <div id="toast-container" aria-live="polite" aria-atomic="true"></div>
+      </nav>
+    </aside>
+
+    <!-- Main panel -->
+    <section class="panel panel-main">
+      <header>
+        <h1>Waifu Tactical Force</h1>
+        <p class="subtitle">
+          Multiplayer Movement FPS with a unique anime aesthetic. Fast and vertical matches with versatile mobility options. Deep progression: Collect characters and loot in battle and build the ultimate Mother Base. Forge bonds with your team and dominate in PvP or PvE.
+        </p>
+      </header>
+      
+
+      <div class="content">
+        <div class="actions">
+          <button id="play-button" class="primary">Play Game</button>
+          <button id="repair-button" class="secondary">Repair Game</button>
+          <!--add dropdown menu for game options like dx12 and dx11-->
+          <div class="game-options-container">
+            <header>
+              <h2>Game Options</h2>
+            </header>
+
+            <div class="game-tools">
+              <button id="debug-toggle" class="secondary" aria-pressed="false">Enable Debug</button>
+              <button id="open-logs" class="secondary">Open Logs</button>
+              <button id="verify-files" class="secondary">Verify Files</button>
+              <button id="perf-overlay" class="secondary" aria-pressed="false">Perf Overlay</button>
+              <button id="stats" class="secondary">View Stats</button>
+            </div>
+
+            <div class="game-options-row">
+              <label class="game-option graphics-control" aria-label="Graphics">
+                <div class="graphics-label">Graphics</div>
+                <div class="graphics-segment" role="tablist" aria-label="Graphics options">
+                  <button class="graphics-btn active" data-value="dx12" role="tab" aria-selected="true">DirectX 12</button>
+                  <button class="graphics-btn" data-value="dx11" role="tab" aria-selected="false">DirectX 11</button>
+                </div>
+                <input type="hidden" id="game-graphics" name="graphics" value="dx12" />
+              </label>
+
+              <label class="game-option">
+                FPS Cap
+                <div class="input-with-suffix">
+                  <input id="fps-cap" class="game-input" type="number" min="30" max="240" value="60" />
+                  <span class="fps-suffix">FPS</span>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+        <img
+          src="./assets/waifu-tactical-force.png"
+          alt="Waifu Tactical Force key art"
+          class="side-img"
+          draggable="false"
+        />
+      </div>
+
+      <div id="repair-popup" class="popup">
+        <div class="popup-content">
+          <h2>Uh-oh!</h2>
+          <p>Some game files are missing (like EasyAntiCheat)!</p>
+          <p>Please repair your game in Steam to ensure it launches safely.</p>
+          <div class="buttons">
+            <button id="open-steam">Open Steam</button>
+            <button id="close-popup">Cancel</button>
+          </div>
+          <img src="./assets/ayumu-crying.gif" alt="sad">
+        </div>
+      </div>
+
+      <div id="toast-container"></div>
+
+  </main>
+
+  <script>
+    document.getElementById("minimize-button").onclick =
+      () => window.windowControls.minimize();
+
+    document.getElementById("close-button").onclick =
+      () => window.windowControls.close();
+  </script>
+
+  <script src="https://kit.fontawesome.com/bf4bca65b4.js" crossorigin="anonymous"></script>
+  <script type="module" src="./renderer.js"></script>
+
+</body>
+</html>

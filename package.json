@@ -1,0 +1,25 @@
+{
+  "name": "bugsqaudlauncher",
+  "version": "1.0.0",
+  "description": "This is a launcher to help bug squad debug wtf",
+  "homepage": "https://github.com/unclemelo/BugSqaudLauncher#readme",
+  "bugs": {
+    "url": "https://github.com/unclemelo/BugSqaudLauncher/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/unclemelo/BugSqaudLauncher.git"
+  },
+  "license": "MIT",
+  "author": "UncleMelo",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^40.2.1"
+  }
+}

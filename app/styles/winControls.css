@@ -1,0 +1,33 @@
+/* =====================
+   Window Controls
+===================== */
+
+.window-controls {
+  position: absolute;
+  top: 32px;
+  right: 35px;
+  display: flex;
+  gap: 6px;
+  z-index: 1000;
+}
+
+.window-controls button {
+  width: 34px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--panel-border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.window-controls button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-light);
+}
+
+#close-button:hover {
+  background: rgba(255, 77, 77, 0.15);
+  color: var(--accent-danger);
+}
