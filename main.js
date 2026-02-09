@@ -67,10 +67,38 @@ ipcMain.on("launch-game", () => {
   }
 });
 
-ipcMain.handle("open-logs", async () => {
-    const debuggerPath = path.join(app.getAppPath(), "app", "pages", "debugger");
-    await shell.openPath(debuggerPath);
+let debuggerWindow = null;
+
+ipcMain.handle("open-logs", () => {
+  if (debuggerWindow) {
+    debuggerWindow.focus();
+    return;
+  }
+
+  debuggerWindow = new BrowserWindow({
+    width: 900,
+    height: 600,
+    minWidth: 700,
+    minHeight: 500,
+    title: "Debugger",
+    backgroundColor: "#0e1117",
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      devTools: true,
+    },
+  });
+
+  debuggerWindow.loadFile(
+    path.join(__dirname, "app", "pages", "debugger", "index.html")
+  );
+
+  debuggerWindow.on("closed", () => {
+    debuggerWindow = null;
+  });
 });
+
 // Window controls
 ipcMain.on("window-minimize", () => {
   if (mainWindow) mainWindow.minimize();

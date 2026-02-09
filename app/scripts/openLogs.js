@@ -1,7 +1,8 @@
-function openLogs() {
-    if (window.debuggerAPI?.openLogs) {
-        window.debuggerAPI.openLogs();
-    } else {
-        console.warn("Not running in Electron");
-    }
-}
+document.addEventListener("DOMContentLoaded", () => {
+  const btn = document.getElementById("open-logs");
+  if (!btn) return;
+
+  btn.addEventListener("click", () => {
+    window.debuggerAPI.openLogs();
+  });
+});
