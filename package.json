@@ -23,6 +23,8 @@
     "electron": "^40.2.1"
   },
   "dependencies": {
+    "ps-node": "^0.1.6",
+    "tree-kill": "^1.2.2",
     "vdf": "^0.0.2"
   }
 }
