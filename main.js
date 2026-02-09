@@ -116,17 +116,6 @@ app.on("before-quit", async () => {
 
 
 
-// ===== Kill Game =====
-async function findGameProcesses(exeName) {
-  return new Promise((resolve, reject) => {
-    ps.lookup({ command: exeName }, (err, resultList) => {
-      if (err) return reject(err);
-      const pids = resultList.map(p => p.pid);
-      resolve(pids);
-    });
-  });
-}
-
 ipcMain.handle("find-process", async (_, processName) => {
   const processes = await psList(); // <- now works
   return processes
