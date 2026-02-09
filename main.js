@@ -95,7 +95,7 @@ async function findGameProcesses(exeName) {
 }
 
 async function killGame() {
-  const exeName = "WTF.exe"; // <-- replace with your game's actual executable
+  const exeName = "WorldsGame-Win64-Shipping.exe";
   const pids = await findGameProcesses(exeName);
 
   if (pids.length === 0) return console.log("No running game processes found.");
