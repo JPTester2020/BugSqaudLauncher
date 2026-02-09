@@ -76,12 +76,14 @@ ipcMain.on("window-close", () => {
   app.quit();
 });
 
-// Kill the game when launcher quits
-app.on("before-quit", async (event) => {
+// Kill the game gracefully when launcher quits (EAC safe)
+app.on("before-quit", async () => {
   await killGame();
 });
 
 
+
+// ===== Kill Game =====
 async function findGameProcesses(exeName) {
   return new Promise((resolve, reject) => {
     ps.lookup({ command: exeName }, (err, resultList) => {
@@ -93,11 +95,17 @@ async function findGameProcesses(exeName) {
 }
 
 async function killGame() {
-  const pids = await findGameProcesses("example.exe"); // Replace with actual game executable name when we fix the EAC issue 
+  const exeName = "WTF.exe"; // <-- replace with your game's actual executable
+  const pids = await findGameProcesses(exeName);
+
+  if (pids.length === 0) return console.log("No running game processes found.");
+
+  // Use Windows taskkill gracefully (no SIGKILL)
+  const { exec } = require("child_process");
   pids.forEach(pid => {
-    treeKill(pid, "SIGKILL", err => {
-      if (err) console.error("Failed to kill PID", pid, err);
-      else console.log("Killed game PID:", pid);
+    exec(`taskkill /PID ${pid} /T`, (err, stdout, stderr) => {
+      if (err) console.error(`Failed to close PID ${pid}:`, err);
+      else console.log(`Closed game PID ${pid} gracefully.`);
     });
   });
 }
