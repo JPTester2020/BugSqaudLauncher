@@ -40,3 +40,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
 
   openSteam: (url) => shell.openExternal(url),
 });
+
+contextBridge.exposeInMainWorld("openExternal", url => {
+  shell.openExternal(url);
+});
