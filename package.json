@@ -1,12 +1,11 @@
 {
   "name": "bugsqaudlauncher",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Launcher used by Bug Squad to debug WTF builds and apply workarounds",
   "author": "UncleMelo",
   "license": "MIT",
   "type": "commonjs",
   "main": "main.js",
-
   "homepage": "https://github.com/unclemelo/BugSqaudLauncher",
   "repository": {
     "type": "git",
@@ -15,16 +14,14 @@
   "bugs": {
     "url": "https://github.com/unclemelo/BugSqaudLauncher/issues"
   },
-
   "scripts": {
     "start": "electron .",
     "build": "electron-builder"
   },
-
   "devDependencies": {
+    "electron-builder": "^26.7.0",
     "electron": "^40.2.1"
   },
-
   "dependencies": {
     "electron-log": "^5.4.3",
     "electron-updater": "^6.7.3",
@@ -33,13 +30,10 @@
     "tree-kill": "^1.2.2",
     "vdf": "^0.0.2"
   },
-
   "build": {
     "appId": "com.bugsquadlauncher.app",
     "productName": "BugSquad Launcher",
-
     "asar": true,
-
     "files": [
       "main.js",
       "preload.js",
@@ -47,9 +41,7 @@
       "assets/**/*",
       "package.json"
     ],
-
     "artifactName": "${productName}-Setup-${version}.${ext}",
-
     "publish": [
       {
         "provider": "github",
@@ -57,13 +49,11 @@
         "repo": "BugSqaudLauncher"
       }
     ],
-
     "win": {
       "target": "nsis",
       "icon": "assets/bugsquadicon.ico",
       "publisherName": "BugSquad"
     },
-
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
