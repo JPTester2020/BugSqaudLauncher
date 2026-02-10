@@ -1,10 +1,7 @@
 // preload.js
 const { contextBridge, ipcRenderer, shell } = require("electron");
 
-// Expose functions to renderer
-contextBridge.exposeInMainWorld("gameControl", {
-  killGame: async () => await ipcRenderer.invoke("kill-game")
-});
+
 /* ======================
    Window Controls
 ====================== */
