@@ -51,8 +51,7 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "assets/bugsquadicon.ico",
-      "publisherName": "BugSquad"
+      "icon": "assets/bugsquadicon.ico"
     },
     "nsis": {
       "oneClick": false,
