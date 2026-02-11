@@ -5,7 +5,13 @@ if (playBtn) {
     playBtn.textContent = "Launching...";
     playBtn.disabled = true;
 
-    window.launcher.playGame?.();
+    try { window.launcher.playGame?.(); }
+    catch (e) {
+      console.error("Failed to launch game:", e);
+      playBtn.textContent = "Play";
+      playBtn.disabled = false;
+    }
+
 
     setTimeout(() => {
       playBtn.textContent = "Play";

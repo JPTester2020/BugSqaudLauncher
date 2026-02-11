@@ -4,6 +4,7 @@
 const { app, BrowserWindow, ipcMain, shell } = require("electron");
 const path = require("path");
 const fs = require("fs");
+const WinReg = require("winreg");
 
 const vdf = require("vdf");
 const psList = require("ps-list").default || require("ps-list");
@@ -31,44 +32,120 @@ let debuggerWindow = null;
 // ==============================
 // Steam / Game Helpers
 // ==============================
-function findGamePath(appId, gameFolderName) {
-  const steamPath = "C:\\Program Files (x86)\\Steam";
-  const libraryFile = path.join(steamPath, "steamapps", "libraryfolders.vdf");
 
-  if (!fs.existsSync(libraryFile)) return null;
+function getSteamPath() {
+  return new Promise((resolve, reject) => {
+    try {
+      const regKey = new WinReg({
+        hive: WinReg.HKCU,
+        key: "\\Software\\Valve\\Steam"
+      });
 
-  const libraries = vdf.parse(
-    fs.readFileSync(libraryFile, "utf8")
-  ).libraryfolders;
+      regKey.get("SteamPath", (err, item) => {
+        if (err) {
+          console.error("[Steam] Failed to read registry:", err);
+          return reject(new Error("Steam registry key not found."));
+        }
 
-  for (const lib of Object.values(libraries)) {
-    if (!lib.path) continue;
+        if (!item || !item.value) {
+          return reject(new Error("SteamPath registry value missing."));
+        }
 
-    const gamePath = path.join(
-      lib.path,
-      "steamapps",
-      "common",
-      gameFolderName
-    );
+        resolve(item.value);
+      });
 
-    if (fs.existsSync(gamePath)) {
-      return gamePath;
+    } catch (err) {
+      console.error("[Steam] Registry access error:", err);
+      reject(err);
     }
-  }
+  });
+}
 
-  return null;
+async function findGamePath(appId, gameFolderName) {
+  try {
+    const steamPath = await getSteamPath();
+
+    if (!steamPath || !fs.existsSync(steamPath)) {
+      console.error("[Steam] Invalid Steam path:", steamPath);
+      return null;
+    }
+
+    const libraryFile = path.join(steamPath, "steamapps", "libraryfolders.vdf");
+
+    if (!fs.existsSync(libraryFile)) {
+      console.error("[Steam] libraryfolders.vdf not found.");
+      return null;
+    }
+
+    let libraries;
+
+    try {
+      const raw = fs.readFileSync(libraryFile, "utf8");
+      libraries = vdf.parse(raw)?.libraryfolders;
+    } catch (parseErr) {
+      console.error("[Steam] Failed to parse libraryfolders.vdf:", parseErr);
+      return null;
+    }
+
+    if (!libraries) {
+      console.error("[Steam] No library folders found in VDF.");
+      return null;
+    }
+
+    for (const lib of Object.values(libraries)) {
+      if (!lib?.path) continue;
+
+      const gamePath = path.join(
+        lib.path,
+        "steamapps",
+        "common",
+        gameFolderName
+      );
+
+      if (fs.existsSync(gamePath)) {
+        console.log("[Steam] Game found at:", gamePath);
+        return gamePath;
+      }
+    }
+
+    console.warn("[Steam] Game not found in any library.");
+    return null;
+
+  } catch (err) {
+    console.error("[Steam] Unexpected error while finding game:", err);
+    return null;
+  }
 }
 
 const GAME_APP_ID = 3708350;
 const GAME_FOLDER = "WTF Waifu Tactical Force Playtest";
 
-const gamePath = findGamePath(GAME_APP_ID, GAME_FOLDER);
-const eacPath = gamePath
-  ? path.join(gamePath, "EasyAntiCheat")
-  : null;
+let gamePath = null;
+let eacPath = null;
 
-function hasValidGameFiles() {
-  return !!eacPath && fs.existsSync(eacPath);
+async function initGamePaths() {
+  try {
+    gamePath = await findGamePath(GAME_APP_ID, GAME_FOLDER);
+
+    if (!gamePath) {
+      console.warn("[Game Init] Game path not found.");
+      return false;
+    }
+
+    eacPath = path.join(gamePath, "EasyAntiCheat");
+
+    if (!fs.existsSync(eacPath)) {
+      console.warn("[Game Init] EasyAntiCheat folder not found.");
+      eacPath = null;
+    }
+
+    console.log("[Game Init] Initialization complete.");
+    return true;
+
+  } catch (err) {
+    console.error("[Game Init] Failed to initialize game paths:", err);
+    return false;
+  }
 }
 
 
@@ -154,19 +231,88 @@ function createDebuggerWindow() {
   });
 }
 
+function debugLog(level, message, meta = null) {
+  const timestamp = new Date().toISOString();
+
+  const log = {
+    timestamp,
+    level,
+    message,
+    meta
+  };
+
+  // Console output
+  if (level === "error") console.error(`[${timestamp}]`, message, meta || "");
+  else if (level === "warn") console.warn(`[${timestamp}]`, message, meta || "");
+  else console.log(`[${timestamp}]`, message, meta || "");
+
+  // Send to renderer debugger (if available)
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("debug-log", log);
+  }
+}
+
 
 // ==============================
 // IPC — Game Launch
 // ==============================
-ipcMain.on("launch-game", () => {
-  if (!mainWindow) return;
+ipcMain.handle("launch-game", async () => {
+  debugLog("info", "Launch request received.");
 
-  if (hasValidGameFiles()) {
-    shell.openExternal(`steam://run/${GAME_APP_ID}//open=true`);
-  } else {
-    mainWindow.webContents.send("show-repair-popup");
+  try {
+    if (!mainWindow || mainWindow.isDestroyed()) {
+      debugLog("warn", "Launch aborted: mainWindow unavailable.");
+      return { success: false, reason: "window-unavailable" };
+    }
+
+    debugLog("info", "Searching for game path...", {
+      appId: GAME_APP_ID,
+      folder: GAME_FOLDER
+    });
+
+    const gamePath = await findGamePath(GAME_APP_ID, GAME_FOLDER);
+
+    debugLog("info", "Game path result:", gamePath);
+
+    if (!gamePath) {
+      debugLog("warn", "Game path not found.");
+      mainWindow.webContents.send("show-repair-popup");
+      return { success: false, reason: "game-not-found" };
+    }
+
+    const eacPath = path.join(gamePath, "EasyAntiCheat");
+
+    debugLog("info", "Checking EasyAntiCheat path:", eacPath);
+
+    if (!fs.existsSync(eacPath)) {
+      debugLog("warn", "EasyAntiCheat folder missing.");
+      mainWindow.webContents.send("show-repair-popup");
+      return { success: false, reason: "eac-missing" };
+    }
+
+    debugLog("info", "Launching Steam protocol...");
+
+    try {
+      await shell.openExternal(`steam://run/${GAME_APP_ID}//open=true`);
+      debugLog("info", "Steam launch command sent successfully.");
+      return { success: true };
+    } catch (err) {
+      debugLog("error", "Failed to open Steam protocol.", err);
+      return { success: false, reason: "steam-launch-failed" };
+    }
+
+  } catch (err) {
+    debugLog("error", "Unexpected error during launch.", err);
+
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("show-repair-popup");
+    }
+
+    return { success: false, reason: "unexpected-error" };
   }
 });
+
+
 
 
 // ==============================
@@ -220,6 +366,7 @@ ipcMain.handle("kill-process", async (_, pid) => {
 // App Lifecycle
 // ==============================
 app.whenReady().then(async () => {
+  await initGamePaths();
   createMainWindow();
   createHeatMapWindow();
 

@@ -17,7 +17,10 @@ contextBridge.exposeInMainWorld("windowControls", {
 // Launcher API
 // ==============================
 contextBridge.exposeInMainWorld("launcher", {
-  playGame: () => ipcRenderer.send("launch-game"),
+  playGame: async () => {
+    console.log("IPC launch-game invoked");
+    return await ipcRenderer.invoke("launch-game");
+  },
 
   addGame: (source) =>
     ipcRenderer.send("add-game", source),

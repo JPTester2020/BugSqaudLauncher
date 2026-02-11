@@ -19,8 +19,8 @@
     "build": "electron-builder"
   },
   "devDependencies": {
-    "electron-builder": "^26.7.0",
-    "electron": "^40.2.1"
+    "electron": "^40.2.1",
+    "electron-builder": "^26.7.0"
   },
   "dependencies": {
     "electron-log": "^5.4.3",
@@ -28,7 +28,8 @@
     "ps-list": "^9.0.0",
     "ps-node": "^0.1.6",
     "tree-kill": "^1.2.2",
-    "vdf": "^0.0.2"
+    "vdf": "^0.0.2",
+    "winreg": "^1.2.5"
   },
   "build": {
     "appId": "com.bugsquadlauncher.app",
