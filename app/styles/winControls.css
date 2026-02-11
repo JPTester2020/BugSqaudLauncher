@@ -12,6 +12,7 @@
 }
 
 .window-controls button {
+  -webkit-app-region: no-drag;
   width: 34px;
   height: 30px;
   border-radius: 8px;

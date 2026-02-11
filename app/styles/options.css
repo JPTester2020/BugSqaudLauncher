@@ -23,6 +23,7 @@
 }
 
 .game-options option {
+  -webkit-app-region: no-drag;
   background: var(--panel-bg);
   color: var(--text-light);
 }

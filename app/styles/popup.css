@@ -49,6 +49,7 @@
 }
 
 .buttons button {
+  -webkit-app-region: no-drag;
   margin: 0 10px;
   padding: 10px 20px;
   border-radius: 8px;

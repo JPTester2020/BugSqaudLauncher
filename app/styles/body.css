@@ -43,6 +43,7 @@ button {
 ===================== */
 
 body {
+  -webkit-app-region: drag;
   min-height: 100vh;
   background: radial-gradient(
       1200px 600px at top left,
