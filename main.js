@@ -114,6 +114,8 @@ function createHeatMapWindow() {
       nodeIntegration: false
     }
   });
+  heatMapWindow.setPosition(10, 10);
+  heatMapWindow.show();
 
   heatMapWindow.loadFile(
     path.join(__dirname, "app", "pages", "heatmap", "index.html")
