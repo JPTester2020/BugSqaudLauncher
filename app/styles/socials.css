@@ -24,7 +24,6 @@
 }
 
 .socials a {
-    -webkit-app-region: no-drag;
     display: flex;
     align-items: center;
     gap: 8px; /* good for icons + text */

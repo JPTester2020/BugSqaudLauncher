@@ -10,6 +10,6 @@
 @import url("./updateBox.css");
 @import url("./socials.css");
 
-button {
-    -webkit-app-region: no-drag;
+option, select, a, input, textarea, button  {
+    app-region: no-drag;
 }

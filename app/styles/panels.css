@@ -87,7 +87,6 @@
 
 
 .game-btn {
-  -webkit-app-region: no-drag;
   background: transparent;
   border: 1px solid transparent;
   padding: 14px 16px;
