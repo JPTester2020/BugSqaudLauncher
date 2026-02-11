@@ -57,8 +57,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
 contextBridge.exposeInMainWorld("debuggerAPI", {
   openLogs: () =>
     ipcRenderer.invoke("open-logs"),
+  openHeatmap: () =>
+    ipcRenderer.invoke("open-heatmap"),
 });
-
 
 // ==============================
 // External Links

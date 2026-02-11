@@ -8,4 +8,22 @@
   display: flex;
   gap: 18px;
   padding: 24px; 
+  background-image: url("../assets/waifu-tactical-force.png");
+  background-size: cover;
+  background-position: top;
+  background-repeat: no-repeat;
+}
+.launcher::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-color: #000000;
+  opacity: 0.7;
+  background: repeating-linear-gradient( 45deg, #071108, #071108 5px, #000000 5px, #000000 8px );
+}
+
+.launcher > * {
+  position: relative;
+  z-index: 1;
 }

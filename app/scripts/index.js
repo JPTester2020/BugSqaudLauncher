@@ -8,4 +8,5 @@ document.addEventListener("DOMContentLoaded", () => {
   import("./LoadLatestUpdates.js")
   import("./openLogs.js");
   import("./Updater.js");
+  import("./heatmap.js");
 });
