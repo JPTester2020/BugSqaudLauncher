@@ -197,7 +197,7 @@ function createHeatMapWindow() {
   heatMapWindow.show();
 
   heatMapWindow.loadFile(
-    path.join(__dirname, "app", "pages", "heatmap", "index.html")
+    path.join(__dirname, "app", "pages", "overlay", "index.html")
   );
 
   heatMapWindow.setIgnoreMouseEvents(true);
@@ -339,8 +339,8 @@ ipcMain.handle("kill-process", async (_, pid) => {
 // ==============================
 app.whenReady().then(async () => {
   await initGamePaths();
+  //createHeatMapWindow(); FIXME: temp disable until we have actual data to show
   createMainWindow();
-  createHeatMapWindow();
 
   // await autoUpdater.checkForUpdatesAndNotify(); TODO: enable once we have releases set up
 });
