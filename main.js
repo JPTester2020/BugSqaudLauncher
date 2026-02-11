@@ -1,41 +1,81 @@
+// ==============================
+// Imports
+// ==============================
 const { app, BrowserWindow, ipcMain, shell } = require("electron");
 const path = require("path");
 const fs = require("fs");
+
 const vdf = require("vdf");
 const psList = require("ps-list").default || require("ps-list");
 const treeKill = require("tree-kill");
+
 const { autoUpdater } = require("electron-updater");
 const log = require("electron-log");
 
+
+// ==============================
+// Auto Updater / Logging
+// ==============================
 log.transports.file.level = "info";
 autoUpdater.logger = log;
 
-let mainWindow;
 
+// ==============================
+// Globals
+// ==============================
+let mainWindow = null;
+let heatMapWindow = null;
+let debuggerWindow = null;
+
+
+// ==============================
+// Steam / Game Helpers
+// ==============================
 function findGamePath(appId, gameFolderName) {
   const steamPath = "C:\\Program Files (x86)\\Steam";
+  const libraryFile = path.join(steamPath, "steamapps", "libraryfolders.vdf");
+
+  if (!fs.existsSync(libraryFile)) return null;
+
   const libraries = vdf.parse(
-    fs.readFileSync(path.join(steamPath, "steamapps/libraryfolders.vdf"), "utf8")
+    fs.readFileSync(libraryFile, "utf8")
   ).libraryfolders;
 
   for (const lib of Object.values(libraries)) {
-    const gamePath = path.join(lib.path, "steamapps", "common", gameFolderName);
-    if (fs.existsSync(gamePath)) return gamePath;
+    if (!lib.path) continue;
+
+    const gamePath = path.join(
+      lib.path,
+      "steamapps",
+      "common",
+      gameFolderName
+    );
+
+    if (fs.existsSync(gamePath)) {
+      return gamePath;
+    }
   }
+
   return null;
 }
 
-const gamePath = findGamePath(3708350, "WTF Waifu Tactical Force Playtest");
+const GAME_APP_ID = 3708350;
+const GAME_FOLDER = "WTF Waifu Tactical Force Playtest";
 
-const eacFile = path.join(gamePath, "EasyAntiCheat");
+const gamePath = findGamePath(GAME_APP_ID, GAME_FOLDER);
+const eacPath = gamePath
+  ? path.join(gamePath, "EasyAntiCheat")
+  : null;
 
-// ===== Helpers =====
-function checkGameFiles() {
-  return fs.existsSync(eacFile);
+function hasValidGameFiles() {
+  return !!eacPath && fs.existsSync(eacPath);
 }
 
-// ===== Window =====
-function createWindow() {
+
+// ==============================
+// Window Creation
+// ==============================
+function createMainWindow() {
   mainWindow = new BrowserWindow({
     width: 1100,
     height: 650,
@@ -46,10 +86,10 @@ function createWindow() {
     backgroundColor: "#424242",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
-      contextIsolation: true, 
-      nodeIntegration: false,  
+      contextIsolation: true,
+      nodeIntegration: false,
       devTools: true
-    },
+    }
   });
 
   mainWindow.loadFile(path.join(__dirname, "app", "index.html"));
@@ -60,20 +100,29 @@ function createWindow() {
   });
 }
 
-// ===== IPC =====
-ipcMain.on("launch-game", () => {
-  if (!mainWindow) return;
+function createHeatMapWindow() {
+  heatMapWindow = new BrowserWindow({
+    width: 420,
+    height: 140,
+    transparent: true,
+    frame: false,
+    alwaysOnTop: true,
+    focusable: false,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
 
-  if (checkGameFiles()) {
-    shell.openExternal("steam://run/3708350//open=true");
-  } else {
-    mainWindow.webContents.send("show-repair-popup");
-  }
-});
+  heatMapWindow.loadFile(
+    path.join(__dirname, "app", "pages", "heatmap", "index.html")
+  );
 
-let debuggerWindow = null;
+  heatMapWindow.setIgnoreMouseEvents(true);
+}
 
-ipcMain.handle("open-logs", () => {
+function createDebuggerWindow() {
   if (debuggerWindow) {
     debuggerWindow.focus();
     return;
@@ -90,8 +139,8 @@ ipcMain.handle("open-logs", () => {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
-      devTools: true,
-    },
+      devTools: true
+    }
   });
 
   debuggerWindow.loadFile(
@@ -101,61 +150,99 @@ ipcMain.handle("open-logs", () => {
   debuggerWindow.on("closed", () => {
     debuggerWindow = null;
   });
+}
+
+
+// ==============================
+// IPC — Game Launch
+// ==============================
+ipcMain.on("launch-game", () => {
+  if (!mainWindow) return;
+
+  if (hasValidGameFiles()) {
+    shell.openExternal(`steam://run/${GAME_APP_ID}//open=true`);
+  } else {
+    mainWindow.webContents.send("show-repair-popup");
+  }
 });
 
-// Window controls
+
+// ==============================
+// IPC — Windows
+// ==============================
 ipcMain.on("window-minimize", () => {
-  if (mainWindow) mainWindow.minimize();
+  mainWindow?.minimize();
 });
 
 ipcMain.on("window-close", () => {
   app.quit();
 });
 
-// Kill the game gracefully when launcher quits (EAC safe)
-app.on("before-quit", async () => {
-  await killGame();
+ipcMain.handle("open-logs", () => {
+  createDebuggerWindow();
 });
 
 
+// ==============================
+// IPC — Thermal Map
+// ==============================
+ipcMain.on("fps-sample", (_, sample) => {
+  heatMapWindow?.webContents.send("fps-sample", sample);
+});
 
+
+// ==============================
+// IPC — Process Management
+// ==============================
 ipcMain.handle("find-process", async (_, processName) => {
-  const processes = await psList(); // <- now works
+  const processes = await psList();
+
   return processes
-    .filter(p => p.name.toLowerCase().includes(processName.toLowerCase()))
+    .filter(p =>
+      p.name?.toLowerCase().includes(processName.toLowerCase())
+    )
     .map(p => p.pid);
 });
 
 ipcMain.handle("kill-process", async (_, pid) => {
   return new Promise((resolve, reject) => {
     treeKill(pid, "SIGKILL", (err) => {
-      if (err) {
-        console.error(`Failed to kill process ${pid}:`, err);
-        return reject(err.message || err);
-      }
-      console.log(`Process ${pid} killed successfully.`);
+      if (err) return reject(err);
       resolve(true);
     });
   });
 });
 
-// ===== App lifecycle =====
+
+// ==============================
+// App Lifecycle
+// ==============================
 app.whenReady().then(async () => {
-  createWindow();
+  createMainWindow();
+  createHeatMapWindow();
+
   await autoUpdater.checkForUpdatesAndNotify();
 });
 
-
-app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
+app.on("before-quit", async () => {
+  // keep this EAC-safe (no forced injection shutdown)
+  // await killGame(); // if implemented elsewhere
 });
 
-// Listen for renderer requests to update
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") {
+    app.quit();
+  }
+});
+
+
+// ==============================
+// Auto Updater
+// ==============================
 ipcMain.on("update-app", () => {
   autoUpdater.checkForUpdates();
 });
 
-// When update is downloaded, tell user to restart
 autoUpdater.on("update-downloaded", () => {
   autoUpdater.quitAndInstall();
 });

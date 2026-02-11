@@ -1,18 +1,21 @@
-// preload.js
+// ==============================
+// Imports
+// ==============================
 const { contextBridge, ipcRenderer, shell } = require("electron");
 
 
-/* ======================
-   Window Controls
-====================== */
+// ==============================
+// Window Controls
+// ==============================
 contextBridge.exposeInMainWorld("windowControls", {
   minimize: () => ipcRenderer.send("window-minimize"),
   close: () => ipcRenderer.send("window-close"),
 });
 
-/* ======================
-   Launcher API
-====================== */
+
+// ==============================
+// Launcher API
+// ==============================
 contextBridge.exposeInMainWorld("launcher", {
   playGame: () => ipcRenderer.send("launch-game"),
 
@@ -32,25 +35,55 @@ contextBridge.exposeInMainWorld("launcher", {
     ipcRenderer.on("game-launch-result", (_e, data) => callback(data)),
 });
 
-/* ======================
-   Electron / System API
-====================== */
+
+// ==============================
+// Electron / System API
+// ==============================
 contextBridge.exposeInMainWorld("electronAPI", {
   onShowRepairPopup: (callback) =>
-    ipcRenderer.on("show-repair-popup", () => callback()),
+    ipcRenderer.on("show-repair-popup", callback),
 
-  openSteam: (url) => shell.openExternal(url),
+  openSteam: (url) =>
+    shell.openExternal(url),
 });
 
+
+// ==============================
+// Debugger API
+// ==============================
 contextBridge.exposeInMainWorld("debuggerAPI", {
-    openLogs: () => ipcRenderer.invoke("open-logs")
+  openLogs: () =>
+    ipcRenderer.invoke("open-logs"),
 });
 
-contextBridge.exposeInMainWorld("openExternal", url => {
+
+// ==============================
+// External Links
+// ==============================
+contextBridge.exposeInMainWorld("openExternal", (url) => {
   shell.openExternal(url);
 });
 
+
+// ==============================
+// Process Utilities
+// ==============================
 contextBridge.exposeInMainWorld("processUtils", {
-  findProcess: (name) => ipcRenderer.invoke("find-process", name),
-  killProcess: (pid) => ipcRenderer.invoke("kill-process", pid)
+  findProcess: (name) =>
+    ipcRenderer.invoke("find-process", name),
+
+  killProcess: (pid) =>
+    ipcRenderer.invoke("kill-process", pid),
+});
+
+
+// ==============================
+// Thermal / FPS Overlay API
+// ==============================
+contextBridge.exposeInMainWorld("thermalAPI", {
+  pushSample: (sample) =>
+    ipcRenderer.send("fps-sample", sample),
+
+  onSample: (callback) =>
+    ipcRenderer.on("fps-sample", (_event, data) => callback(data)),
 });
