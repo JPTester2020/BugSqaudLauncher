@@ -52,19 +52,23 @@
       <div class="content">
         <div class="actions">
           <button id="play-button" class="primary">Play</button>
-          <!--add dropdown menu for game options like dx12 and dx11-->
+
           <div class="game-options-container">
             <header>
               <h2>Game Options</h2>
             </header>
 
             <div class="game-tools">
+              <!-- TODO: Make btns work ^-^ -->
               <button id="open-heatmap" class="secondary">Run Overlay</button>
               <button id="perf-overlay" class="secondary" aria-pressed="false">Overlay Settings</button>
               <button id="stats" class="secondary">View Stats</button>
             </div>
 
             <div class="game-options-row">
+
+              <!-- Graphics API selector -->
+              <!-- TODO: Make it communicate with main.js so it can run in steam launch opt -->
               <label class="game-option graphics-control" aria-label="Graphics">
                 <div class="graphics-label">Graphics</div>
                 <div class="graphics-segment" role="tablist" aria-label="Graphics options">
