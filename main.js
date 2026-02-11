@@ -1,7 +1,7 @@
 // ==============================
 // Imports
 // ==============================
-const { app, BrowserWindow, ipcMain, shell } = require("electron");
+const { app, BrowserWindow, ipcMain, shell, screen} = require("electron");
 const path = require("path");
 const fs = require("fs");
 const WinReg = require("winreg");
@@ -178,9 +178,11 @@ function createMainWindow() {
 }
 
 function createHeatMapWindow() {
+  const { width, height } = screen.getPrimaryDisplay().workAreaSize;
+
   heatMapWindow = new BrowserWindow({
-    width: 420,
-    height: 140,
+    width: width,
+    height: height,
     transparent: true,
     frame: false,
     alwaysOnTop: true,
@@ -199,36 +201,6 @@ function createHeatMapWindow() {
   );
 
   heatMapWindow.setIgnoreMouseEvents(true);
-}
-
-function createDebuggerWindow() {
-  if (debuggerWindow) {
-    debuggerWindow.focus();
-    return;
-  }
-
-  debuggerWindow = new BrowserWindow({
-    width: 900,
-    height: 600,
-    minWidth: 700,
-    minHeight: 500,
-    title: "Debugger",
-    backgroundColor: "#0e1117",
-    webPreferences: {
-      preload: path.join(__dirname, "preload.js"),
-      contextIsolation: true,
-      nodeIntegration: false,
-      devTools: true
-    }
-  });
-
-  debuggerWindow.loadFile(
-    path.join(__dirname, "app", "pages", "debugger", "index.html")
-  );
-
-  debuggerWindow.on("closed", () => {
-    debuggerWindow = null;
-  });
 }
 
 function debugLog(level, message, meta = null) {
@@ -370,7 +342,7 @@ app.whenReady().then(async () => {
   createMainWindow();
   createHeatMapWindow();
 
-  await autoUpdater.checkForUpdatesAndNotify();
+  // await autoUpdater.checkForUpdatesAndNotify(); TODO: enable once we have releases set up
 });
 
 app.on("before-quit", async () => {
