@@ -169,7 +169,6 @@ function createMainWindow() {
   });
 
   mainWindow.loadFile(path.join(__dirname, "app", "index.html"));
-  mainWindow.webContents.openDevTools();
 
   mainWindow.on("closed", () => {
     mainWindow = null;
@@ -192,7 +191,6 @@ function createHeatMapWindow() {
       nodeIntegration: false
     }
   });
-  heatMapWindow.setPosition(10, 10);
   heatMapWindow.show();
 
   heatMapWindow.loadFile(
