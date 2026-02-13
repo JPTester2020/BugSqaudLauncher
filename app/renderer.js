@@ -12,7 +12,7 @@ function sampleFPS() {
     frames = 0;
     last = now;
 
-    window.overlayAPI.pushSample({
+    window.thermalAPI.pushSample({
       fps,
       time: Date.now()
     });

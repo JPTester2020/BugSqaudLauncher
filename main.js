@@ -13,6 +13,56 @@ const treeKill = require("tree-kill");
 const { autoUpdater } = require("electron-updater");
 const log = require("electron-log");
 
+const os = require("os");
+const si = require("systeminformation");
+
+
+// ==============================
+// Performance Monitoring
+// ==============================
+
+const { exec } = require("child_process");
+const { get } = require("http");  
+
+function getCpuLoad() {
+  return new Promise((resolve) => {
+    exec(
+      `wmic cpu get loadpercentage /value`,
+      (err, stdout) => {
+        if (err) return resolve(0);
+        const match = stdout.match(/LoadPercentage=(\d+)/);
+        resolve(match ? parseInt(match[1], 10) : 0);
+      }
+    );
+  });
+}
+
+function getGpuLoad() {
+  return new Promise((resolve) => {
+    exec(
+      `nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits`,
+      (err, stdout) => {
+        if (err) return resolve(0);
+        resolve(parseInt(stdout.trim(), 10) || 0);
+      }
+    );
+  });
+}
+
+function startSampler() {
+  setInterval(async () => {
+    if (!heatMapWindow || heatMapWindow.isDestroyed()) return;
+
+    let cpu = 0, gpu = 0;
+
+    try {
+      cpu = await getCpuLoad();
+      gpu = await getGpuLoad();
+    } catch {}
+
+    heatMapWindow.webContents.send("overlay:performance-sample", { cpu, gpu });
+  }, 5000); // 5 seconds
+}
 
 // ==============================
 // Auto Updater / Logging
@@ -175,6 +225,7 @@ function createMainWindow() {
   });
 }
 
+
 function createHeatMapWindow() {
   const { width, height } = screen.getPrimaryDisplay().workAreaSize;
 
@@ -198,6 +249,11 @@ function createHeatMapWindow() {
   );
 
   heatMapWindow.setIgnoreMouseEvents(true);
+
+  heatMapWindow.webContents.on("did-finish-load", () => {
+    console.log("Overlay ready — starting sampler");
+    startSampler();
+  });
 }
 
 function debugLog(level, message, meta = null) {
@@ -303,9 +359,10 @@ ipcMain.handle("open-logs", () => {
 // ==============================
 // IPC — Thermal Map
 // ==============================
-ipcMain.on("fps-sample", (_, sample) => {
+ipcMain.on("overlay:push-sample", (_, sample) => {
   heatMapWindow?.webContents.send("fps-sample", sample);
 });
+
 
 
 // ==============================
@@ -336,8 +393,8 @@ ipcMain.handle("kill-process", async (_, pid) => {
 // ==============================
 app.whenReady().then(async () => {
   await initGamePaths();
-  //createHeatMapWindow(); FIXME: temp disable until we have actual data to show
   createMainWindow();
+  createHeatMapWindow();
 
   // await autoUpdater.checkForUpdatesAndNotify(); TODO: enable once we have releases set up
 });

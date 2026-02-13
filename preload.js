@@ -52,14 +52,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
 
 
 // ==============================
-// Debugger API
-// ==============================
-contextBridge.exposeInMainWorld("overlayAPI", {
-  openHeatmap: () =>
-    ipcRenderer.invoke("open-heatmap"),
-});
-
-// ==============================
 // External Links
 // ==============================
 contextBridge.exposeInMainWorld("openExternal", (url) => {
@@ -84,8 +76,11 @@ contextBridge.exposeInMainWorld("processUtils", {
 // ==============================
 contextBridge.exposeInMainWorld("thermalAPI", {
   pushSample: (sample) =>
-    ipcRenderer.send("fps-sample", sample),
+    ipcRenderer.send("overlay:push-sample", sample),
 
-  onSample: (callback) =>
-    ipcRenderer.on("fps-sample", (_event, data) => callback(data)),
+  onPerformanceSample: (callback) =>
+    ipcRenderer.on("overlay:performance-sample", (_e, data) => callback(data)),
+
+  openHeatmap: () =>
+    ipcRenderer.invoke("open-heatmap"),
 });

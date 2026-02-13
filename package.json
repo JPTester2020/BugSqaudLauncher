@@ -27,6 +27,7 @@
     "electron-updater": "^6.7.3",
     "ps-list": "^9.0.0",
     "ps-node": "^0.1.6",
+    "systeminformation": "^5.30.7",
     "tree-kill": "^1.2.2",
     "vdf": "^0.0.2",
     "winreg": "^1.2.5"
