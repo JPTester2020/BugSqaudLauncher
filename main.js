@@ -2,6 +2,7 @@
 // Imports
 // ==============================
 const { app, BrowserWindow, ipcMain, shell, screen} = require("electron");
+const { spawn } = require("child_process");
 const path = require("path");
 const fs = require("fs");
 const WinReg = require("winreg");
@@ -13,56 +14,7 @@ const treeKill = require("tree-kill");
 const { autoUpdater } = require("electron-updater");
 const log = require("electron-log");
 
-const os = require("os");
-const si = require("systeminformation");
-
-
-// ==============================
-// Performance Monitoring
-// ==============================
-
-const { exec } = require("child_process");
-const { get } = require("http");  
-
-function getCpuLoad() {
-  return new Promise((resolve) => {
-    exec(
-      `wmic cpu get loadpercentage /value`,
-      (err, stdout) => {
-        if (err) return resolve(0);
-        const match = stdout.match(/LoadPercentage=(\d+)/);
-        resolve(match ? parseInt(match[1], 10) : 0);
-      }
-    );
-  });
-}
-
-function getGpuLoad() {
-  return new Promise((resolve) => {
-    exec(
-      `nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits`,
-      (err, stdout) => {
-        if (err) return resolve(0);
-        resolve(parseInt(stdout.trim(), 10) || 0);
-      }
-    );
-  });
-}
-
-function startSampler() {
-  setInterval(async () => {
-    if (!heatMapWindow || heatMapWindow.isDestroyed()) return;
-
-    let cpu = 0, gpu = 0;
-
-    try {
-      cpu = await getCpuLoad();
-      gpu = await getGpuLoad();
-    } catch {}
-
-    heatMapWindow.webContents.send("overlay:performance-sample", { cpu, gpu });
-  }, 5000); // 5 seconds
-}
+let pyProcess;
 
 // ==============================
 // Auto Updater / Logging
@@ -251,9 +203,8 @@ function createHeatMapWindow() {
   heatMapWindow.setIgnoreMouseEvents(true);
 
   heatMapWindow.webContents.on("did-finish-load", () => {
-    console.log("Overlay ready — starting sampler");
-    startSampler();
-  });
+  console.log("Overlay ready - using Python stats API");
+});
 }
 
 function debugLog(level, message, meta = null) {
@@ -391,18 +342,72 @@ ipcMain.handle("kill-process", async (_, pid) => {
 // ==============================
 // App Lifecycle
 // ==============================
+
+const isDev = !app.isPackaged;
+
 app.whenReady().then(async () => {
+  let pyProcess;
+
+  if (isDev) {
+    // -------------------------
+    // DEV MODE: Run Python script directly
+    // -------------------------
+    const pythonExe = "python"; // assume Python is on PATH
+    const scriptPath = path.join(__dirname, "python", "stats_server.py");
+
+    pyProcess = spawn(pythonExe, [scriptPath], {
+      shell: false,
+      stdio: "pipe"
+    });
+  } else {
+    // -------------------------
+    // PROD MODE: Run bundled Python
+    // -------------------------
+    const pythonExe = path.join(process.resourcesPath, "python", "python.exe");
+
+    pyProcess = spawn(pythonExe, [], {
+      shell: false,
+      windowsHide: true,
+      stdio: "pipe"
+    });
+  }
+
+  // -------------------------
+  // Common logging
+  // -------------------------
+  pyProcess.stdout.on("data", (data) =>
+    console.log(`[Python] ${data.toString()}`)
+  );
+
+  pyProcess.stderr.on("data", (data) =>
+    console.error(`[Python Error] ${data.toString()}`)
+  );
+
+  pyProcess.on("exit", (code) =>
+    console.log(`Python process exited with code ${code}`)
+  );
+
+  // -------------------------
+  // Init app windows
+  // -------------------------
   await initGamePaths();
   createMainWindow();
   createHeatMapWindow();
 
-  // await autoUpdater.checkForUpdatesAndNotify(); TODO: enable once we have releases set up
+  // Clean up on quit
+  app.on("before-quit", () => {
+    if (pyProcess && !pyProcess.killed) pyProcess.kill();
+  });
 });
 
-app.on("before-quit", async () => {
-  // keep this EAC-safe (no forced injection shutdown)
-  // await killGame(); // if implemented elsewhere
+
+
+app.on("before-quit", () => {
+  if (pyProcess && !pyProcess.killed) {
+    pyProcess.kill();
+  }
 });
+
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") {
