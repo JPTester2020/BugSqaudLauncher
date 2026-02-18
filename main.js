@@ -13,6 +13,7 @@ const treeKill = require("tree-kill");
 
 const { autoUpdater } = require("electron-updater");
 const log = require("electron-log");
+const { connect } = require("http2");
 
 let pyProcess;
 
@@ -337,7 +338,6 @@ ipcMain.handle("kill-process", async (_, pid) => {
     });
   });
 });
-
 
 // ==============================
 // App Lifecycle
