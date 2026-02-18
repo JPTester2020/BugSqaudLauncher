@@ -9,4 +9,5 @@ document.addEventListener("DOMContentLoaded", () => {
   import("./openLogs.js");
   import("./Updater.js");
   import("./heatmap.js");
+  import("./pullUsers.js");
 });
