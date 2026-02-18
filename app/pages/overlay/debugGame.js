@@ -29,13 +29,18 @@ function draw() {
 function updateBubbleGlow(element, percent) {
   if (!element) return;
 
-  const safe = clamp(percent, 100, 0);
-  const hue = safe * 1.2;
+  const safe = clamp(percent, 0, 100);
+
+  // 0% = green (120), 100% = red (0)
+  const hue = 120 - (safe * 1.2);
 
   element.style.boxShadow = `
-    0 0 25px hsla(${hue}, 100%, 50%, 0.4),
+    0 0 25px hsla(${hue}, 100%, 50%, 0.6),
+    0 0 60px hsla(${hue}, 100%, 50%, 0.25),
     inset 0 0 20px rgba(255,255,255,0.05)
   `;
+
+  element.style.transition = "box-shadow 0.4s ease";
 }
 
 // -------------------------
@@ -96,20 +101,27 @@ async function fetchStats() {
   }
 }
 
+let smoothCPU = 0;
+let smoothGPU = 0;
+
 function updateUI(cpu, gpu) {
-  // Push overlay FPS into history
+  // Smooth interpolation
+  smoothCPU += (cpu - smoothCPU) * 0.15;
+  smoothGPU += (gpu - smoothGPU) * 0.15;
+
   history.push(overlayFPS);
   if (history.length > MAX) history.shift();
 
   draw();
 
   document.getElementById("fpsValue").textContent = overlayFPS;
-  document.getElementById("cpuValue").textContent = cpu.toFixed(0) + "%";
-  document.getElementById("gpuValue").textContent = gpu.toFixed(0) + "%";
+  document.getElementById("cpuValue").textContent = smoothCPU.toFixed(0) + "%";
+  document.getElementById("gpuValue").textContent = smoothGPU.toFixed(0) + "%";
 
-  updateBubbleGlow(document.getElementById("cpuBubble"), cpu);
-  updateBubbleGlow(document.getElementById("gpuBubble"), gpu);
+  updateBubbleGlow(document.getElementById("cpuBubble"), smoothCPU);
+  updateBubbleGlow(document.getElementById("gpuBubble"), smoothGPU);
 }
+
 
 // Poll Python once per second (low overhead)
 setInterval(fetchStats, 1000);
