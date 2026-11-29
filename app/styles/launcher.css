@@ -7,11 +7,12 @@
   height: 660px;
   display: flex;
   gap: 18px;
-  padding: 24px; 
+  padding: 24px;
   background-image: url("../assets/waifu-tactical-force.png");
   background-size: cover;
   background-position: top;
   background-repeat: no-repeat;
+  position: relative;
 }
 .launcher::before {
   content: "";
@@ -26,4 +27,17 @@
 .launcher > * {
   position: relative;
   z-index: 1;
+}
+
+/* Improve spacing and layout for better visual hierarchy */
+.panel-stats {
+  min-width: 280px;
+}
+
+.panel-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 20px;
 }

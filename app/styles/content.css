@@ -64,3 +64,20 @@ input[type=number].game-input { -moz-appearance: textfield; }
 .graphics-btn:hover { background: rgba(255,255,255,0.03); color:var(--text-light) }
 .graphics-btn.active, .graphics-btn[aria-selected="true"] { background: linear-gradient(135deg, rgba(93,169,255,0.14), rgba(202,255,26,0.12)); color:var(--text-light); border-color: rgba(93,169,255,0.18) }
 .graphics-btn:focus { outline: none; box-shadow: 0 8px 30px rgba(93,169,255,0.06) }
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .content {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .side-img {
+    display: none;
+  }
+
+  .game-options-container {
+    position: static;
+    margin-top: 24px;
+  }
+}

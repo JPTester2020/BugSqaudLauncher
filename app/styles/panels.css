@@ -40,6 +40,17 @@
   position: relative;
 }
 
+/* Improve responsive behavior for side panel */
+@media (max-width: 1050px) {
+  .panel-stats {
+    flex-basis: 230px;
+  }
+
+  .panel {
+    padding: 18px;
+  }
+}
+
 /* Modal */
 .modal-overlay {
   position: fixed;
