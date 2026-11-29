@@ -10,6 +10,16 @@ const { contextBridge, ipcRenderer, shell } = require("electron");
 contextBridge.exposeInMainWorld("windowControls", {
   minimize: () => ipcRenderer.send("window-minimize"),
   close: () => ipcRenderer.send("window-close"),
+  toggleFullscreen: () => ipcRenderer.invoke('window-fullscreen'),
+});
+
+contextBridge.exposeInMainWorld('gameLibrary', {
+  list: () => ipcRenderer.invoke('library:list'),
+  save: (kind, item) => ipcRenderer.invoke('library:save', kind, item),
+  remove: (kind, id) => ipcRenderer.invoke('library:remove', kind, id),
+  browse: executable => ipcRenderer.invoke('library:browse', executable),
+  openGitHub: url => ipcRenderer.invoke('library:github', url),
+  launch: id => ipcRenderer.invoke('library:launch', id)
 });
 
 

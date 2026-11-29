@@ -1,7 +1,8 @@
 // ==============================
 // Imports
 // ==============================
-const { app, BrowserWindow, ipcMain, shell, screen} = require("electron");
+const { app, BrowserWindow, ipcMain, shell, screen, dialog} = require("electron");
+const { GameLibrary, githubRepository } = require('./game-library');
 const { spawn } = require("child_process");
 const path = require("path");
 const fs = require("fs");
@@ -161,7 +162,8 @@ function createMainWindow() {
     height: 650,
     minWidth: 1000,
     minHeight: 600,
-    resizable: false,
+    resizable: true,
+    fullscreen: true,
     frame: false,
     backgroundColor: "#424242",
     webPreferences: {
@@ -172,6 +174,13 @@ function createMainWindow() {
   });
 
   mainWindow.loadFile(path.join(__dirname, "app", "index.html"));
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return;
+    if (input.key === 'F11' || (input.key === 'Escape' && mainWindow.isFullScreen())) {
+      event.preventDefault();
+      mainWindow.setFullScreen(input.key === 'Escape' ? false : !mainWindow.isFullScreen());
+    }
+  });
 
   mainWindow.on("closed", () => {
     mainWindow = null;
@@ -299,6 +308,43 @@ ipcMain.on("window-minimize", () => {
   mainWindow?.minimize();
 });
 
+ipcMain.handle('window-fullscreen', () => {
+  mainWindow.setFullScreen(!mainWindow.isFullScreen());
+  return mainWindow.isFullScreen();
+});
+
+const library = () => new GameLibrary(path.join(app.getPath('userData'), 'game-library.json'));
+function libraryHandler(channel, handler) {
+  ipcMain.handle(channel, async (event, ...args) => {
+    try {
+      if (event.sender !== mainWindow?.webContents || event.senderFrame !== mainWindow.webContents.mainFrame) throw new Error('Unavailable outside the launcher.');
+      return { success: true, data: await handler(...args) };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  });
+}
+libraryHandler('library:list', () => library().read());
+libraryHandler('library:save', (kind, item) => library().save(kind, item));
+libraryHandler('library:remove', (kind, id) => library().remove(kind, id));
+libraryHandler('library:browse', async (executable) => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: executable ? 'Choose installed game or client executable' : 'Choose game file',
+    properties: ['openFile'],
+    filters: executable ? [{ name: 'Windows executable', extensions: ['exe'] }] : [{ name: 'Game files', extensions: ['*'] }]
+  });
+  return result.canceled ? null : result.filePaths[0];
+});
+libraryHandler('library:github', url => shell.openExternal(`${githubRepository(url)}/releases`));
+libraryHandler('library:launch', id => {
+  const { executable, args, cwd } = library().launchSpec(id);
+  return new Promise((resolve, reject) => {
+    const child = spawn(executable, args, { cwd, shell: false, detached: true, stdio: 'ignore' });
+    child.once('error', reject);
+    child.once('spawn', () => { child.unref(); resolve(true); });
+  });
+});
+
 ipcMain.on("window-close", () => {
   app.quit();
 });
@@ -386,6 +432,7 @@ app.whenReady().then(async () => {
   pyProcess.on("exit", (code) =>
     console.log(`Python process exited with code ${code}`)
   );
+  pyProcess.on('error', error => log.warn('Optional stats server unavailable:', error.message));
 
   // -------------------------
   // Init app windows

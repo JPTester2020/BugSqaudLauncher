@@ -4,7 +4,7 @@ document.addEventListener("DOMContentLoaded", () => {
   import("./toast.js");
   import("./repairPopup.js");
   import("./graphicsSettings.js");
-  import("./gameHandler.js");
+  import("./library.js");
   import("./LoadLatestUpdates.js")
   import("./openLogs.js");
   import("./Updater.js");

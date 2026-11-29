@@ -3,13 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Waifu Tactical Force – Launcher</title>
+  <title>Bug Squad Launcher</title>
   <link rel="stylesheet" href="./styles/main.css" />
+  <link rel="stylesheet" href="./styles/library.css" />
 </head>
 
 <body>
   <!-- Window controls -->
   <header class="window-controls" aria-label="Window controls">
+    <button id="fullscreen-button" aria-label="Toggle fullscreen (F11)" title="Toggle fullscreen (F11)">⛶</button>
     <button id="minimize-button" aria-label="Minimize window"><i class="fa-solid fa-compress"></i></button>
     <button id="close-button" aria-label="Close window"><i class="fa-solid fa-circle-xmark"></i></button>
   </header>
@@ -42,6 +44,17 @@
 
     <!-- Main panel -->
     <section class="panel panel-main">
+      <section class="library-section" aria-labelledby="library-title">
+        <div class="library-heading"><div><h1 id="library-title">Your library</h1><p>Add installed games or run game files through a custom client.</p></div></div>
+        <div class="library-toolbar">
+          <button id="add-installed" class="secondary">Add installed game</button>
+          <button id="add-file" class="secondary">Add game file</button>
+          <button id="add-client" class="secondary">Add GitHub client</button>
+        </div>
+        <p id="library-status" role="status" aria-live="polite"></p>
+        <div id="library-games" class="library-grid"></div>
+        <details><summary>Manage clients</summary><div id="library-clients" class="library-grid"></div></details>
+      </section>
       <header>
         <h1>Waifu Tactical Force</h1>
         <p class="subtitle">
@@ -102,11 +115,31 @@
         </div>
       </div>
 
-      <div id="toast-container"></div>
+    </section>
 
   </main>
 
+  <dialog id="library-dialog" class="library-dialog">
+    <form id="library-form">
+      <h2 id="library-dialog-title">Add game</h2>
+      <label>Name<input id="library-name" maxlength="120" required /></label>
+      <div id="client-fields">
+        <label>GitHub repository<input id="library-github" type="url" placeholder="https://github.com/owner/repository" /></label>
+        <button type="button" id="client-releases">Open releases</button>
+        <p>Download and install the client from its releases, then select its executable below.</p>
+      </div>
+      <label id="path-label">Executable or game file<input id="library-path" required readonly /></label>
+      <button type="button" id="library-browse">Browse files…</button>
+      <label id="client-choice">Run with<select id="library-client"></select></label>
+      <label>Launch arguments (one per line)<textarea id="library-arguments" rows="4" maxlength="16000"></textarea></label>
+      <p id="argument-help">Each line is a single argument. Do not add quotes around paths.</p>
+      <p id="library-error" role="alert"></p>
+      <div class="library-toolbar"><button type="submit">Save</button><button type="button" id="library-cancel">Cancel</button></div>
+    </form>
+  </dialog>
+
   <script>
+    document.getElementById('fullscreen-button').onclick = () => window.windowControls.toggleFullscreen();
     document.getElementById("minimize-button").onclick =
       () => window.windowControls.minimize();
 
