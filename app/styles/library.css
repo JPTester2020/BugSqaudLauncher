@@ -10,18 +10,18 @@ body { -webkit-app-region: no-drag; }
 .side-img { margin-top: 0; width: min(30%, 240px); }
 .library-section { border-bottom: 1px solid #34434c; padding-bottom: 24px; }
 .library-heading p, .library-card p, .library-dialog p { color: var(--text-muted); margin: 8px 0; line-height: 1.5; }
-.library-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-.library-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 14px 0; }
-.library-card { background: #14232b; border: 1px solid #34434c; border-radius: 12px; padding: 16px; min-width: 0; }
+.library-toolbar { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.library-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin: 18px 0; }
+.library-card { background: #14232b; border: 1px solid #34434c; border-radius: 12px; padding: 18px; min-width: 0; }
 .library-location { overflow-wrap: anywhere; font-size: 12px; }
-.library-section button, .library-dialog button { padding: 10px 14px; background: #243d46; border: 1px solid #49616b; border-radius: 8px; }
+.library-section button, .library-dialog button { padding: 10px 16px; background: #243d46; border: 1px solid #49616b; border-radius: 8px; }
 .library-section button:hover, .library-dialog button:hover { border-color: var(--accent-neon); }
 button:disabled { opacity: .5; cursor: wait; }
 .library-section summary { cursor: pointer; padding: 8px 0; }
 .library-dialog { margin: auto; width: min(580px, 90vw); max-height: 90vh; overflow-y: auto; background: #101d24; color: var(--text-light); border: 1px solid #49616b; border-radius: 16px; padding: 24px; }
 .library-dialog::backdrop { background: #000b; }
-.library-dialog label { display: block; margin: 14px 0; }
-.library-dialog input, .library-dialog select, .library-dialog textarea { display: block; width: 100%; margin-top: 6px; padding: 10px; border: 1px solid #49616b; border-radius: 6px; background: #091218; color: var(--text-light); }
+.library-dialog label { display: block; margin: 16px 0; }
+.library-dialog input, .library-dialog select, .library-dialog textarea { display: block; width: 100%; margin-top: 6px; padding: 12px; border: 1px solid #49616b; border-radius: 6px; background: #091218; color: var(--text-light); }
 .library-dialog [hidden] { display: none; }
 #library-error { color: #ff9999; }
 #library-status { margin: 10px 0; }
