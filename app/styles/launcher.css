@@ -41,3 +41,29 @@
   gap: 24px;
   padding: 24px;
 }
+
+/* Responsive adjustments for launcher layout */
+@media (max-width: 1200px) {
+  .launcher {
+    width: 95%;
+    height: 95vh;
+  }
+
+  .panel-stats {
+    min-width: 250px;
+    width: 280px;
+  }
+}
+
+@media (max-width: 768px) {
+  .launcher {
+    width: 98%;
+    height: 98vh;
+    padding: 12px;
+  }
+
+  .panel-stats {
+    min-width: 220px;
+    width: 250px;
+  }
+}

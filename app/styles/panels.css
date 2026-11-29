@@ -159,3 +159,27 @@
   margin: 0;
   margin-top: 20px;
 }
+
+/* Additional responsive improvements for panels */
+@media (max-width: 1050px) {
+  .panel-main h1 {
+    font-size: 1.8rem;
+  }
+
+  .subtitle {
+    max-width: 300px;
+    margin-top: 15px;
+  }
+}
+
+@media (max-width: 768px) {
+  .panel-main h1 {
+    font-size: 1.5rem;
+  }
+
+  .subtitle {
+    max-width: 250px;
+    font-size: 0.9rem;
+    margin-top: 10px;
+  }
+}
