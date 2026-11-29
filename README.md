@@ -1,15 +1,15 @@
 # BugSqaudLauncher
 
-> A sleek and modern Electron-based game launcher for managing and launching WTF.
+> A sleek and modern Electron-based game launcher for managing and launching all your games. This is a personal launcher for all your games.
 
 ---
 
 ## 📦 Features
 
-- Launch WTF with one click  
-- Minimize, close, or control the app window directly from the UI  
-- View game stats (coming soon)  
-- Fully customizable UI (themes, buttons, panels)  
+- Launch all your games with one click
+- Minimize, close, or control the app window directly from the UI
+- View game stats (coming soon)
+- Fully customizable UI (themes, buttons, panels)
 - Easy-to-run via npm
 
 *Future updates may include animated overlays and interactive UI elements.*
@@ -27,7 +27,7 @@ The launcher starts in fullscreen. Press **F11** to toggle fullscreen or **Escap
 - **Add GitHub client**: enter the client's repository URL, open its releases to download/install it, and browse to its installed `.exe`. Set launch arguments using the client's documentation, one argument per line, including `{game}` where the game file belongs. `{gameDir}` inserts the game file's folder. Paths do not need quotes.
 - Use **Edit** to change paths, arguments, or a game's client. **Remove** only removes the library entry; it does not delete files.
 
-Client compatibility depends on the client's command-line support and supported game formats. Repository links open releases in your browser; the launcher does not automatically download or execute code from GitHub. Libraries are saved in `game-library.json` inside Electron's per-user application data directory. The original WTF Steam launch controls remain available below the library.
+Client compatibility depends on the client's command-line support and supported game formats. Repository links open releases in your browser; the launcher does not automatically download or execute code from GitHub. Libraries are saved in `game-library.json` inside Electron's per-user application data directory.
 
 Run library validation tests with `npm test`.
 

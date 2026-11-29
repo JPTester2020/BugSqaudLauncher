@@ -1,7 +1,7 @@
 {
   "name": "bugsqaudlauncher",
   "version": "1.0.8",
-  "description": "Launcher used by Bug Squad to debug WTF builds and apply workarounds",
+  "description": "A sleek and modern Electron-based game launcher for managing and launching all your games. This is a personal launcher for all your games, not limited to any specific game or franchise.",
   "author": "UncleMelo",
   "license": "MIT",
   "type": "commonjs",
