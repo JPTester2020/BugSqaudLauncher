@@ -25,7 +25,7 @@ sampleFPS();
 
 
 
-async function connnect() {
+async function connect() {
     try {
         const res = await fetch("http://127.0.0.1:9000/api/connect");
         if (!res.ok) throw new Error("Failed to connect");
@@ -35,4 +35,4 @@ async function connnect() {
     }
 }
 
-connnect();
+connect();
