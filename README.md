@@ -1,87 +1,117 @@
-# BugSqaudLauncher
+<p align="center">
+  <img src="assets/icons/bugsquadicon.png" alt="BugSqaudLauncher PFP" width="200" height="200">
+</p>
 
-> A sleek and modern Electron-based game launcher for managing and launching all your games. This is a personal launcher for all your games.
+<h1 align="center">BugSqaudLauncher</h1>
 
----
+<p align="center">
+  A debugging tool for testing games<br>
+  Built with <code>PySide6</code> and managed with <code>uv</code>.
+</p>
 
-## 📦 Features
+<p align="center">
+  <a href="#installation"><img src="https://img.shields.io/badge/Python-3.13%2B-3776AB?style=for-the-badge&amp;logo=python&amp;logoColor=white" alt="Python 3.13 or newer"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3176A6?style=for-the-badge" alt="MIT license"></a>
+  <a href="https://docs.astral.sh/uv/"><img src="https://img.shields.io/badge/uv-DE5FE9?style=for-the-badge&amp;logo=uv&amp;logoColor=white" alt="Managed with uv"></a>
+</p>
 
-- Launch all your games with one click
-- Minimize, close, or control the app window directly from the UI
-- View game stats (coming soon)
-- Fully customizable UI (themes, buttons, panels)
-- Easy-to-run via npm
+<p align="center">
+  <a href="https://github.com/unclemelo/BugSqaudLauncher/actions/workflows/lint.yml"><img src="https://img.shields.io/badge/Lint-Ruff-D7FF64?style=for-the-badge&amp;logo=ruff&amp;logoColor=white" alt="Lint and format with Ruff"></a>
+</p>
 
-*Future updates may include animated overlays and interactive UI elements.*
-
----
-
-## How to Run
-
-The launcher starts in fullscreen. Press **F11** to toggle fullscreen or **Escape** to return to a resizable window.
-
-### Your game library
-
-- **Add installed game**: select the game's installed `.exe` file and save it to your library.
-- **Add game file**: select a local game file and choose a compatible custom client.
-- **Add GitHub client**: enter the client's repository URL, open its releases to download/install it, and browse to its installed `.exe`. Set launch arguments using the client's documentation, one argument per line, including `{game}` where the game file belongs. `{gameDir}` inserts the game file's folder. Paths do not need quotes.
-- Use **Edit** to change paths, arguments, or a game's client. **Remove** only removes the library entry; it does not delete files.
-
-Client compatibility depends on the client's command-line support and supported game formats. Repository links open releases in your browser; the launcher does not automatically download or execute code from GitHub. Libraries are saved in `game-library.json` inside Electron's per-user application data directory.
-
-Run library validation tests with `npm test`.
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/unclemelo/BugSqaudLauncher.git
-   ```
-2. Navigate to the project folder:
-   ```bash
-   cd BugSqaudLauncher
-   ```
-3. Install dependencies:
-   ```bash
-   npm install
-   ```
-4. Start the Electron app:
-   ```bash
-   npm run start
-   ```
-
-> Once started, the launcher window should appear. Use the buttons to interact with your game.  
-
-**GIF Placeholder:**  
-![Launcher demo GIF](./assets/demo.gif)  
+<p align="center">
+  <a href="#installation">Installation</a> &middot;
+  <a href="#configuration">Configuration</a>
+</p>
 
 ---
 
-## 🖼 Screenshots
+## Installation
 
-**Main Window:**  
-![Main Window Screenshot](./assets/main-window.png)   
+Python 3.10 or newer and [uv](https://docs.astral.sh/uv/getting-started/installation/) are required, along with a Discord Bot Application and token.
 
----
+Clone the repository and install dependencies:
 
-## 🔧 Configuration
+```bash
+git clone https://github.com/unclemelo/BugSqaudLauncher
+cd BugSqaudLauncher
+uv sync
+```
 
-You can modify the following files to customize the launcher:
+If you are setting up dependencies manually:
 
-- `preload.js` – Exposes game control functions to the renderer  
-- `main.js` – Handles Electron main process and window events  
-
----
-
-## 🛠 Troubleshooting
-
-- **Launcher doesn’t start:** Ensure all dependencies are installed (`npm install`)  
-- **Game doesn’t launch:** Verify the game path in `main.js`  
-- **Electron errors:** Check the console for details and ensure Node.js is updated  
+```bash
+uv add pyside6 psutil httpx nvidia-ml-py pythonnet markdown loguru pillow platformdirs watchdog pyinstaller pytest
+uv add --dev ruff
+```
 
 ---
 
-## 📌 Future Plans
+## Configuration
 
-- Add animated launch sequences  
-- Implement real-time game stats  
-- Support for multiple games  
-- Dark and light theme toggle  
+Make sure your `.gitignore` excludes local environment files and build/cache artifacts:
+
+```gitignore
+.env
+.venv/
+__pycache__/
+*.pyc
+.ruff_cache/
+```
+
+---
+
+## Running BugSqaudLauncher
+
+Start the bot from the project root:
+
+```bash
+uv run python main.py
+```
+
+On startup and shutdown, the console reports:
+
+- Bot startup and Discord connection status
+- Successfully loaded Cogs and any failed extensions
+- Clean shutdown status
+
+---
+
+## Development & Quality Checks
+
+BugSqaudLauncher uses [Ruff](https://docs.astral.sh/ruff/) for linting and formatting:
+
+```bash
+uv run ruff check .
+uv run ruff check . --fix
+uv run ruff format .
+uv run ruff format --check .
+```
+
+Run both checks together before opening a pull request:
+
+```bash
+uv run ruff check . && uv run ruff format --check .
+```
+
+---
+
+## Contributing
+
+Contributions, bug reports, and feature suggestions are welcome.
+
+1. Keep new features modular and aligned with the existing Cog layout.
+2. Run Ruff lint and format checks before submitting.
+3. Test your changes before opening a pull request.
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
+
+---
+
+<p align="center">
+  <strong>BugSquadLauncher</strong> &mdash; Debugging Tool.
+</p>
