@@ -9,6 +9,10 @@
 </p>
 
 <p align="center">
+  <a href="https://discord.gg/Gq9uW9FxNW"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&amp;logoColor=white" alt="Join the BugSquadLauncher Discord community"></a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&amp;logoColor=white" alt="Python 3.13 or newer">
   <img src="https://img.shields.io/badge/UI-PySide6%20%2B%20QML-41CD52?logo=qt&amp;logoColor=white" alt="PySide6 and QML">
   <img src="https://img.shields.io/badge/Dependencies-uv-DE5FE9?logo=uv&amp;logoColor=white" alt="Managed with uv">
