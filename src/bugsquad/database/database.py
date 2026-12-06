@@ -1,6 +1,8 @@
 """SQLite connection and non-destructive schema migrations."""
 
 import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 
@@ -21,9 +23,19 @@ class Database:
         connection.execute("PRAGMA foreign_keys = ON")
         return connection
 
+    @contextmanager
+    def connection(self) -> Iterator[sqlite3.Connection]:
+        """Open a transaction-scoped connection and close it when finished."""
+        connection = self.connect()
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
+
     def initialize(self) -> None:
         """Apply additive schema migrations while preserving existing records."""
-        with self.connect() as connection:
+        with self.connection() as connection:
             version = int(connection.execute("PRAGMA user_version").fetchone()[0])
             if version > self.SCHEMA_VERSION:
                 raise RuntimeError(

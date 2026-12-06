@@ -81,7 +81,7 @@ class GameRepository:
         if not executable_path.strip():
             raise ValueError("Executable path cannot be empty")
         game_id = str(uuid.uuid4())
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             if category:
                 connection.execute(
                     "INSERT OR IGNORE INTO categories(name) VALUES (?)", (category,)
@@ -109,7 +109,7 @@ class GameRepository:
         return result
 
     def get_game(self, game_id: str) -> Game | None:
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             row = connection.execute(
                 "SELECT * FROM games WHERE id = ?", (game_id,)
             ).fetchone()
@@ -117,7 +117,7 @@ class GameRepository:
 
     def most_recent_game(self) -> Game | None:
         """Return the latest played game, or newest-added game if none were played."""
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             row = connection.execute(
                 """SELECT * FROM games
                    ORDER BY (last_played IS NULL), last_played DESC, date_added DESC
@@ -142,7 +142,7 @@ class GameRepository:
         if favorites_only:
             clauses.append("favorite = 1")
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             rows = connection.execute(
                 f"SELECT * FROM games {where} ORDER BY name COLLATE NOCASE, id",
                 parameters,
@@ -180,7 +180,7 @@ class GameRepository:
             updates["artwork_path"] = None
         if not updates:
             return self.get_game(game_id)
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             if category:
                 connection.execute(
                     "INSERT OR IGNORE INTO categories(name) VALUES (?)", (category,)
@@ -196,12 +196,12 @@ class GameRepository:
 
     def remove_game(self, game_id: str) -> bool:
         """Remove a library record without touching the executable or its directory."""
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             cursor = connection.execute("DELETE FROM games WHERE id = ?", (game_id,))
         return cursor.rowcount > 0
 
     def list_categories(self) -> list[str]:
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             rows = connection.execute(
                 "SELECT name FROM categories ORDER BY name COLLATE NOCASE"
             ).fetchall()
@@ -223,7 +223,7 @@ class GameRepository:
         if not clean_name:
             raise ValueError("Profile name cannot be empty")
         profile_id = str(uuid.uuid4())
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             connection.execute(
                 """INSERT INTO launch_profiles
                    (id, game_id, name, executable_override, arguments_json,
@@ -247,14 +247,14 @@ class GameRepository:
         return profile
 
     def get_profile(self, profile_id: str) -> LaunchProfile | None:
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             row = connection.execute(
                 "SELECT * FROM launch_profiles WHERE id = ?", (profile_id,)
             ).fetchone()
         return _profile(row) if row else None
 
     def list_profiles(self, game_id: str) -> list[LaunchProfile]:
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             rows = connection.execute(
                 "SELECT * FROM launch_profiles WHERE game_id = ? ORDER BY name COLLATE NOCASE",
                 (game_id,),
@@ -262,7 +262,7 @@ class GameRepository:
         return [_profile(row) for row in rows]
 
     def remove_profile(self, profile_id: str) -> bool:
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             cursor = connection.execute(
                 "DELETE FROM launch_profiles WHERE id = ?", (profile_id,)
             )
@@ -274,7 +274,7 @@ class GameRepository:
         """Record a newly launched process session."""
         session_id = str(uuid.uuid4())
         started_at = _timestamp()
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             connection.execute(
                 """INSERT INTO game_sessions
                    (id, game_id, profile_id, process_id, started_at, status)
@@ -299,7 +299,7 @@ class GameRepository:
     ) -> GameSession | None:
         """Close a session and add its elapsed seconds to the game's playtime."""
         final_time = ended_at or _timestamp()
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             row = connection.execute(
                 "SELECT game_id, started_at, ended_at FROM game_sessions WHERE id = ?",
                 (session_id,),
@@ -326,14 +326,14 @@ class GameRepository:
         return self.get_session(session_id)
 
     def get_session(self, session_id: str) -> GameSession | None:
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             row = connection.execute(
                 "SELECT * FROM game_sessions WHERE id = ?", (session_id,)
             ).fetchone()
         return _session(row) if row else None
 
     def list_sessions(self, game_id: str) -> list[GameSession]:
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             rows = connection.execute(
                 "SELECT * FROM game_sessions WHERE game_id = ? ORDER BY started_at DESC",
                 (game_id,),

@@ -15,6 +15,13 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3176A6" alt="MIT license"></a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/unclemelo/BugSqaudLauncher/actions/workflows/python-ci.yml"><img src="https://github.com/unclemelo/BugSqaudLauncher/actions/workflows/python-ci.yml/badge.svg?branch=main" alt="Python CI status"></a>
+  <a href="https://github.com/unclemelo/BugSqaudLauncher/actions/workflows/qml-validation.yml"><img src="https://github.com/unclemelo/BugSqaudLauncher/actions/workflows/qml-validation.yml/badge.svg?branch=main" alt="QML validation status"></a>
+  <a href="https://github.com/unclemelo/BugSqaudLauncher/actions/workflows/security.yml"><img src="https://github.com/unclemelo/BugSqaudLauncher/actions/workflows/security.yml/badge.svg?branch=main" alt="Security workflow status"></a>
+  <a href="https://github.com/unclemelo/BugSqaudLauncher/actions/workflows/cross-platform.yml"><img src="https://github.com/unclemelo/BugSqaudLauncher/actions/workflows/cross-platform.yml/badge.svg?branch=main" alt="Cross-platform CI status"></a>
+</p>
+
 ## Features
 
 - **Game Library:** Register executable files, add cover artwork, create launch profiles, launch games, and track sessions and playtime.

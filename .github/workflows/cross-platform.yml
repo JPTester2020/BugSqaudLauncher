@@ -1,0 +1,53 @@
+name: Cross-platform CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cross-platform-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-and-linux:
+    name: Test on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONPATH: src
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+
+      - name: Install locked dependencies
+        run: uv sync --locked --group dev
+
+      - name: Verify Python and PySide6 imports
+        run: uv run --locked python -c "import PySide6, bugsquad.main; print('PySide6', PySide6.__version__); print('Application imports OK')"
+
+      - name: Run test suite
+        run: uv run --locked pytest
+
+      - name: Verify QML and bundled resources load
+        run: uv run --locked pytest tests/test_qml_smoke.py

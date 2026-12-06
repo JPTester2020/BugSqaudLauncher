@@ -1,0 +1,47 @@
+name: QML Validation
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qml-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qmllint:
+    name: Validate QML files
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+
+      - name: Install locked dependencies
+        run: uv sync --locked --group dev
+
+      - name: Lint all QML files
+        shell: bash
+        run: |
+          mapfile -d '' qml_files < <(find qml -type f -name '*.qml' -print0)
+          if ((${#qml_files[@]} == 0)); then
+            echo 'No QML files found.' >&2
+            exit 1
+          fi
+          uv run --locked pyside6-qmllint -I qml "${qml_files[@]}"

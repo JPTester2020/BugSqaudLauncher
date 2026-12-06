@@ -1,0 +1,116 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  python-ci:
+    name: Python CI
+    uses: ./.github/workflows/python-ci.yml
+
+  qml-validation:
+    name: QML validation
+    uses: ./.github/workflows/qml-validation.yml
+
+  security:
+    name: Security audit
+    uses: ./.github/workflows/security.yml
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+
+  cross-platform:
+    name: Cross-platform checks
+    uses: ./.github/workflows/cross-platform.yml
+
+  build-windows:
+    name: Build Windows executable
+    needs: [python-ci, qml-validation, security, cross-platform]
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+
+      - name: Install locked dependencies
+        run: uv sync --locked --group dev
+
+      - name: Build executable
+        run: uv run --locked pyinstaller --clean --noconfirm BugSquadLauncher.spec
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BugSquadLauncher-windows-x64
+          path: dist/BugSquadLauncher.exe
+          if-no-files-found: error
+
+  build-linux:
+    name: Build Linux package
+    needs: [python-ci, qml-validation, security, cross-platform]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+
+      - name: Install locked dependencies
+        run: uv sync --locked --group dev
+
+      - name: Build executable and archive
+        run: |
+          uv run --locked pyinstaller --clean --noconfirm BugSquadLauncher.spec
+          tar -C dist -czf dist/BugSquadLauncher-linux-x86_64.tar.gz BugSquadLauncher
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BugSquadLauncher-linux-x86_64
+          path: dist/BugSquadLauncher-linux-x86_64.tar.gz
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+
+      - name: Publish release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            BugSquadLauncher-windows-x64/BugSquadLauncher.exe
+            BugSquadLauncher-linux-x86_64/BugSquadLauncher-linux-x86_64.tar.gz

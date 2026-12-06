@@ -1,9 +1,11 @@
 # PyInstaller one-file Windows build.
 from pathlib import Path
+import sys
 
 from PyInstaller.utils.hooks import collect_data_files
 
 project_root = Path(SPECPATH)
+icon_extension = "ico" if sys.platform == "win32" else "png"
 datas = [
     (str(project_root / "qml"), "qml"),
     (str(project_root / "assets"), "assets"),
@@ -45,5 +47,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=str(project_root / "assets" / "icons" / "bugsquadicon.ico"),
+    icon=str(project_root / "assets" / "icons" / f"bugsquadicon.{icon_extension}"),
 )

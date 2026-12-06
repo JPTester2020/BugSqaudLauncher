@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -86,16 +87,25 @@ def test_session_close_records_exit_code_duration_and_playtime(tmp_path: Path) -
 
 def test_schema_initialization_preserves_existing_records(tmp_path: Path) -> None:
     path = tmp_path / "existing.sqlite3"
-    with sqlite3.connect(path) as connection:
+    with closing(sqlite3.connect(path)) as connection, connection:
         connection.execute("CREATE TABLE user_data(value TEXT)")
         connection.execute("INSERT INTO user_data(value) VALUES ('keep me')")
 
     Database(path)
 
-    with sqlite3.connect(path) as connection:
+    with closing(sqlite3.connect(path)) as connection, connection:
         assert connection.execute("SELECT value FROM user_data").fetchone() == (
             "keep me",
         )
+
+
+def test_database_context_closes_connection_after_transaction(tmp_path: Path) -> None:
+    database = Database(tmp_path / "closed.sqlite3")
+    with database.connection() as connection:
+        connection.execute("SELECT 1")
+
+    with pytest.raises(sqlite3.ProgrammingError, match="closed database"):
+        connection.execute("SELECT 1")
         assert connection.execute("PRAGMA user_version").fetchone() == (1,)
 
 
