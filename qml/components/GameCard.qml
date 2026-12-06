@@ -32,7 +32,7 @@ Rectangle {
     color: Theme.surface
     border.color: running ? Theme.accent : Theme.border
     implicitWidth: 214
-    implicitHeight: 442
+    implicitHeight: card.width * 1.5 + 120
     clip: true
 
     ColumnLayout {
@@ -183,20 +183,26 @@ Rectangle {
                     ToolTip.text: "Launch profiles"
                     enabled: card.steamAppId === ""
                     onClicked: card.profileRequested(card.gameId)
-                    implicitWidth: 26; implicitHeight: 24
-                    contentItem: Image { source: appController.icon_source("fa5s.cog", Theme.muted.toString()); width: 14; height: 14; fillMode: Image.PreserveAspectFit }
+                    implicitWidth: 34; implicitHeight: 30
+                    padding: 6
+                    background: Rectangle { radius: 4; color: parent.down ? Theme.border : (parent.hovered ? Theme.raised : "transparent") }
+                    contentItem: Image { source: appController.icon_source("fa5s.cog", Theme.muted.toString()); width: 18; height: 18; sourceSize: Qt.size(18, 18); fillMode: Image.PreserveAspectFit }
                 }
                 ToolButton {
                     ToolTip.text: "Edit game"
                     onClicked: card.editRequested({"gameId": card.gameId, "name": card.name, "executablePath": card.executablePath, "category": card.category, "artworkPath": card.artworkPath})
-                    implicitWidth: 26; implicitHeight: 24
-                    contentItem: Image { source: appController.icon_source("fa5s.edit", Theme.muted.toString()); width: 14; height: 14; fillMode: Image.PreserveAspectFit }
+                    implicitWidth: 34; implicitHeight: 30
+                    padding: 6
+                    background: Rectangle { radius: 4; color: parent.down ? Theme.border : (parent.hovered ? Theme.raised : "transparent") }
+                    contentItem: Image { source: appController.icon_source("fa5s.edit", Theme.muted.toString()); width: 18; height: 18; sourceSize: Qt.size(18, 18); fillMode: Image.PreserveAspectFit }
                 }
                 ToolButton {
                     ToolTip.text: "Remove from library"
                     onClicked: card.removeRequested(card.gameId)
-                    implicitWidth: 26; implicitHeight: 24
-                    contentItem: Image { source: appController.icon_source("fa5s.trash", Theme.muted.toString()); width: 14; height: 14; fillMode: Image.PreserveAspectFit }
+                    implicitWidth: 34; implicitHeight: 30
+                    padding: 6
+                    background: Rectangle { radius: 4; color: parent.down ? Theme.border : (parent.hovered ? Theme.raised : "transparent") }
+                    contentItem: Image { source: appController.icon_source("fa6s.trash-can", Theme.muted.toString()); width: 18; height: 18; sourceSize: Qt.size(18, 18); fillMode: Image.PreserveAspectFit }
                 }
             }
         }
