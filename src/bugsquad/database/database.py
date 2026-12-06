@@ -9,7 +9,7 @@ from pathlib import Path
 class Database:
     """Manage a small SQLite database, opening short-lived connections per operation."""
 
-    SCHEMA_VERSION = 1
+    SCHEMA_VERSION = 2
 
     def __init__(self, path: Path) -> None:
         self.path = path
@@ -96,6 +96,18 @@ class Database:
                         ON game_sessions(game_id, started_at DESC);
 
                     PRAGMA user_version = 1;
+                    COMMIT;
+                    """
+                )
+                version = 1
+            if version < 2:
+                connection.executescript(
+                    """
+                    BEGIN IMMEDIATE;
+                    ALTER TABLE games ADD COLUMN steam_app_id TEXT;
+                    CREATE UNIQUE INDEX games_steam_app_id_index
+                        ON games(steam_app_id) WHERE steam_app_id IS NOT NULL;
+                    PRAGMA user_version = 2;
                     COMMIT;
                     """
                 )

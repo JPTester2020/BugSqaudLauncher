@@ -9,6 +9,10 @@
 </p>
 
 <p align="center">
+  <a href="https://discord.gg/Gq9uW9FxNW"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&amp;logoColor=white" alt="Join the BugSquadLauncher Discord community"></a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&amp;logoColor=white" alt="Python 3.13 or newer">
   <img src="https://img.shields.io/badge/UI-PySide6%20%2B%20QML-41CD52?logo=qt&amp;logoColor=white" alt="PySide6 and QML">
   <img src="https://img.shields.io/badge/Dependencies-uv-DE5FE9?logo=uv&amp;logoColor=white" alt="Managed with uv">
@@ -24,7 +28,7 @@
 
 ## Features
 
-- **Game Library:** Register executable files, add cover artwork, create launch profiles, launch games, and track sessions and playtime.
+- **Game Library:** Register executable files or import installed Steam games, add cover artwork, create launch profiles for standalone games, launch through Steam, and track process IDs, sessions, and playtime.
 - **Dashboard:** See system performance and return to the most recently played game.
 - **Hardware:** View available CPU, memory, and GPU utilization, temperature, clock, and memory readings. Unsupported sensors are identified in the UI.
 - **Performance:** Review recent CPU, memory, and GPU utilization. Load a PresentMon CSV to view an FPS heatmap, average FPS, and 1% low.

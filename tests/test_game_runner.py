@@ -1,8 +1,12 @@
 import json
+import os
+import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import cast
 
+import psutil
 import pytest
 
 from bugsquad.backend.games.game_launcher import (
@@ -12,7 +16,7 @@ from bugsquad.backend.games.game_launcher import (
     MissingExecutableError,
 )
 from bugsquad.backend.games.game_manager import GameManager
-from bugsquad.backend.games.process_manager import ProcessManager
+from bugsquad.backend.games.process_manager import ProcessManager, _TrackedSession
 from bugsquad.database.game_repository import GameRepository
 
 
@@ -119,3 +123,46 @@ def test_secondary_child_keeps_session_running_after_launcher_exits(
     assert finished is not None
     assert finished.exit_code == 0
     assert child_marker.read_text(encoding="utf-8") == "finished"
+
+
+def test_steam_session_tracks_game_pid_and_finishes_after_game_exits(
+    tmp_path: Path, monkeypatch
+) -> None:
+    repository = GameRepository(tmp_path / "library.sqlite3")
+    game = repository.add_game("Steam game", "", str(tmp_path), steam_app_id="12345")
+    session = repository.start_session(game.id, None, None)
+
+    class LauncherProcess:
+        def poll(self) -> int:
+            return 0
+
+    process_manager = ProcessManager(repository)
+    tracked = _TrackedSession(
+        game, session, cast(subprocess.Popen[bytes], LauncherProcess()), steam=True
+    )
+    process_manager._sessions[session.id] = tracked
+    monkeypatch.setattr(
+        process_manager,
+        "_discover_steam_processes",
+        lambda current: current.known_processes.update(
+            {os.getpid(): psutil.Process().create_time()}
+        ),
+    )
+
+    process_manager._poll_session(session.id, tracked)
+
+    running = repository.get_session(session.id)
+    assert running is not None
+    assert running.process_id == os.getpid()
+    assert running.ended_at is None
+
+    monkeypatch.setattr(
+        process_manager, "_discover_steam_processes", lambda _current: None
+    )
+    tracked.known_processes.clear()
+    process_manager._poll_session(session.id, tracked)
+
+    finished = repository.get_session(session.id)
+    assert finished is not None
+    assert finished.status == "exited"
+    assert finished.ended_at is not None

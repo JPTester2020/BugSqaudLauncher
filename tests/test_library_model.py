@@ -1,7 +1,9 @@
+import time
 from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QUrl
 
+from bugsquad.backend.games import library_model as library_model_module
 from bugsquad.backend.games.game_manager import GameManager
 from bugsquad.backend.games.library_model import GameLibraryModel
 from bugsquad.database.game_repository import GameRepository
@@ -40,3 +42,34 @@ def test_library_model_registration_search_and_favorites(tmp_path: Path) -> None
     finally:
         manager.close()
         app.processEvents()
+
+
+def test_missing_steam_artwork_is_fetched_in_background(
+    tmp_path: Path, monkeypatch
+) -> None:
+    app = QCoreApplication.instance() or QCoreApplication([])
+    repository = GameRepository(tmp_path / "library.sqlite3")
+    game = repository.add_game("Steam Game", "", str(tmp_path), steam_app_id="12345")
+    cover_path = tmp_path / "steam-artwork" / "12345.jpg"
+    monkeypatch.setattr(
+        library_model_module,
+        "download_steam_artwork",
+        lambda _app_id, _cache: str(cover_path),
+    )
+    manager = GameManager(repository)
+    model = GameLibraryModel(repository, manager)
+    try:
+        deadline = time.monotonic() + 2
+        while time.monotonic() < deadline:
+            app.processEvents()
+            stored_game = repository.get_game(game.id)
+            if stored_game is not None and stored_game.artwork_path:
+                break
+            time.sleep(0.01)
+
+        stored_game = repository.get_game(game.id)
+        assert stored_game is not None
+        assert stored_game.artwork_path == str(cover_path)
+        assert model.data(model.index(0, 0), model.ArtworkPathRole) == str(cover_path)
+    finally:
+        manager.close()

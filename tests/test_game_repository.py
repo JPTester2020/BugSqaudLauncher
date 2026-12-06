@@ -106,12 +106,37 @@ def test_database_context_closes_connection_after_transaction(tmp_path: Path) ->
 
     with pytest.raises(sqlite3.ProgrammingError, match="closed database"):
         connection.execute("SELECT 1")
-        assert connection.execute("PRAGMA user_version").fetchone() == (1,)
+        assert connection.execute("PRAGMA user_version").fetchone() == (2,)
 
 
 def test_registration_rejects_empty_names_and_executable_paths(tmp_path: Path) -> None:
     repository = GameRepository(tmp_path / "library.sqlite3")
     with pytest.raises(ValueError, match="Game name"):
         repository.add_game("  ", "missing.exe")
-    with pytest.raises(ValueError, match="Executable path"):
+    with pytest.raises(ValueError, match="Choose an executable"):
         repository.add_game("Game", "  ")
+
+
+def test_steam_game_registration_persists_app_id_without_executable(
+    tmp_path: Path,
+) -> None:
+    repository = GameRepository(tmp_path / "library.sqlite3")
+
+    game = repository.add_game(
+        "Steam Game",
+        "",
+        install_directory=str(tmp_path / "steamapps" / "common" / "Steam Game"),
+        steam_app_id="12345",
+    )
+
+    assert game.steam_app_id == "12345"
+    assert repository.get_game(game.id) == game
+
+
+def test_steam_game_registration_rejects_non_numeric_app_id(
+    tmp_path: Path,
+) -> None:
+    repository = GameRepository(tmp_path / "library.sqlite3")
+
+    with pytest.raises(ValueError, match="digits only"):
+        repository.add_game("Steam Game", "", steam_app_id="abc")
