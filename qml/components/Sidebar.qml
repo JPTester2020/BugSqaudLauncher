@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import "../themes"
+import BugSquad 1.0
 import "."
 
 Rectangle {

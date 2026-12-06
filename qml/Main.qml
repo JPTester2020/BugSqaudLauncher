@@ -3,7 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import "components"
 import "pages"
-import "themes"
+import BugSquad 1.0
 
 ApplicationWindow {
     id: window

@@ -3,7 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import "../components"
 import "../dialogs"
-import "../themes"
+import BugSquad 1.0
 
 Item {
     id: page

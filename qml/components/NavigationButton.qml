@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Controls
-import "../themes"
+import BugSquad 1.0
 
 Button {
     id: control

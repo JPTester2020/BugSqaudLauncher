@@ -41,6 +41,7 @@ for font in fonts:
 app.setFont(QFont("IBM Plex Sans"))
 controller = ApplicationController(app)
 engine = QQmlApplicationEngine()
+engine.addImportPath(str(qml.parent))
 context = engine.rootContext()
 context.setContextProperty("appController", controller)
 context.setContextProperty("gameLibrary", controller.game_library)

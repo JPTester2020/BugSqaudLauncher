@@ -55,6 +55,7 @@ def main() -> int:
     engine.rootContext().setContextProperty("bugReports", controller.bug_reports)
     app.aboutToQuit.connect(controller.shutdown)
     qml_file = get_qml_path()
+    engine.addImportPath(str(qml_file.parent))
     engine.load(QUrl.fromLocalFile(str(qml_file)))
     if not engine.rootObjects():
         logger.error("Failed to load QML entry point: {}", qml_file)
