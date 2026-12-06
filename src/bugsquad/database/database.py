@@ -1,0 +1,89 @@
+"""SQLite connection and non-destructive schema migrations."""
+
+import sqlite3
+from pathlib import Path
+
+
+class Database:
+    """Manage a small SQLite database, opening short-lived connections per operation."""
+
+    SCHEMA_VERSION = 1
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.initialize()
+
+    def connect(self) -> sqlite3.Connection:
+        """Open a configured SQLite connection."""
+        connection = sqlite3.connect(self.path, timeout=10)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        return connection
+
+    def initialize(self) -> None:
+        """Apply additive schema migrations while preserving existing records."""
+        with self.connect() as connection:
+            version = int(connection.execute("PRAGMA user_version").fetchone()[0])
+            if version > self.SCHEMA_VERSION:
+                raise RuntimeError(
+                    f"Database schema {version} is newer than supported schema "
+                    f"{self.SCHEMA_VERSION}"
+                )
+            if version < 1:
+                connection.executescript(
+                    """
+                    BEGIN IMMEDIATE;
+                    CREATE TABLE categories (
+                        name TEXT PRIMARY KEY
+                    );
+
+                    CREATE TABLE games (
+                        id TEXT PRIMARY KEY,
+                        name TEXT NOT NULL,
+                        executable_path TEXT NOT NULL,
+                        install_directory TEXT,
+                        artwork_path TEXT,
+                        description TEXT NOT NULL DEFAULT '',
+                        category TEXT REFERENCES categories(name) ON DELETE SET NULL,
+                        favorite INTEGER NOT NULL DEFAULT 0 CHECK (favorite IN (0, 1)),
+                        date_added TEXT NOT NULL,
+                        last_played TEXT,
+                        total_playtime REAL NOT NULL DEFAULT 0
+                    );
+
+                    CREATE INDEX games_name_index ON games(name COLLATE NOCASE);
+                    CREATE INDEX games_category_index ON games(category);
+
+                    CREATE TABLE launch_profiles (
+                        id TEXT PRIMARY KEY,
+                        game_id TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+                        name TEXT NOT NULL,
+                        executable_override TEXT,
+                        arguments_json TEXT NOT NULL DEFAULT '[]',
+                        working_directory TEXT,
+                        environment_json TEXT NOT NULL DEFAULT '{}',
+                        notes TEXT NOT NULL DEFAULT '',
+                        created_at TEXT NOT NULL,
+                        UNIQUE (game_id, name)
+                    );
+
+                    CREATE TABLE game_sessions (
+                        id TEXT PRIMARY KEY,
+                        game_id TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+                        profile_id TEXT REFERENCES launch_profiles(id) ON DELETE SET NULL,
+                        process_id INTEGER,
+                        started_at TEXT NOT NULL,
+                        ended_at TEXT,
+                        duration REAL,
+                        exit_code INTEGER,
+                        status TEXT NOT NULL
+                    );
+
+                    CREATE INDEX sessions_game_started_index
+                        ON game_sessions(game_id, started_at DESC);
+
+                    PRAGMA user_version = 1;
+                    COMMIT;
+                    """
+                )

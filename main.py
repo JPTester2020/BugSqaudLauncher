@@ -1,14 +1,13 @@
+"""Convenience entry point for running from a source checkout."""
+
+from __future__ import annotations
+
 import sys
-from PySide6.QtGui import QGuiApplication
-from PySide6.QtQml import QQmlApplicationEngine
+from pathlib import Path
+from runpy import run_module
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
+
 
 if __name__ == "__main__":
-    app = QGuiApplication(sys.argv)
-    engine = QQmlApplicationEngine()
-    engine.addImportPath(sys.path[0])
-    engine.loadFromModule("Launcher", "main")
-    if not engine.rootObjects():
-        sys.exit(-1)
-    exit_code = app.exec()
-    del engine
-    sys.exit(exit_code)
+    run_module("bugsquad.main", run_name="__main__")

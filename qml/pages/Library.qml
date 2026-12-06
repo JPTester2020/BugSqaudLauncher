@@ -1,0 +1,147 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import "../components"
+import "../dialogs"
+import "../themes"
+
+Item {
+    id: page
+
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: 28
+        spacing: 16
+        RowLayout {
+            Layout.fillWidth: true
+            ColumnLayout {
+                spacing: 3
+                Label { text: "Your games"; color: Theme.text; font.pixelSize: 17; font.bold: true }
+                Label { text: gameLibrary.count + (gameLibrary.count === 1 ? " game in your library" : " games in your library"); color: Theme.muted; font.pixelSize: 10 }
+            }
+            Item { Layout.fillWidth: true }
+            TextField {
+                id: searchField
+                Layout.preferredWidth: 210
+                placeholderText: "Search games"
+                onTextChanged: gameLibrary.set_search(text)
+            }
+            ComboBox {
+                id: categoryFilter
+                Layout.preferredWidth: 150
+                model: gameLibrary.categories
+                onCurrentTextChanged: gameLibrary.set_category(currentText)
+            }
+            Button {
+                text: "+  Add game"
+                implicitHeight: 38
+                onClicked: gameDialog.openForAdd()
+                background: Rectangle { radius: 5; color: Theme.accent }
+                contentItem: Text { text: parent.text; color: Theme.accentText; font.pixelSize: 11; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; leftPadding: 12; rightPadding: 12 }
+            }
+        }
+
+        GridView {
+            id: gameGrid
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            model: gameLibrary
+            cellWidth: 226
+            cellHeight: 454
+            delegate: Item {
+                width: gameGrid.cellWidth - 12
+                height: gameGrid.cellHeight - 12
+                required property string gameId
+                required property string name
+                required property string executablePath
+                required property string installDirectory
+                required property string artworkPath
+                required property string category
+                required property bool favorite
+                required property bool executableExists
+                required property bool running
+                required property int processId
+                required property string processName
+                required property var cpuPercent
+                required property var memoryBytes
+                required property real totalPlaytime
+                required property var profiles
+                GameCard {
+                    anchors.fill: parent
+                    gameId: parent.gameId
+                    name: parent.name
+                    executablePath: parent.executablePath
+                    installDirectory: parent.installDirectory
+                    artworkPath: parent.artworkPath
+                    category: parent.category
+                    favorite: parent.favorite
+                    executableExists: parent.executableExists
+                    running: parent.running
+                    processId: parent.processId
+                    processName: parent.processName
+                    cpuPercent: parent.cpuPercent
+                    memoryBytes: parent.memoryBytes
+                    totalPlaytime: parent.totalPlaytime
+                    profiles: parent.profiles
+                    onLaunchRequested: (id, profileId) => gameLibrary.launch_game(id, profileId)
+                    onEditRequested: game => gameDialog.openForEdit(game)
+                    onRemoveRequested: id => {
+                    pendingRemoveId = id
+                    removeDialog.open()
+                    }
+                    onFavoriteRequested: id => gameLibrary.toggle_favorite(id)
+                    onProfileRequested: id => profileDialog.openForGame(id, parent.name)
+                }
+            }
+            ScrollBar.vertical: ScrollBar { }
+        }
+
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: gameLibrary.count === 0
+            ColumnLayout {
+                anchors.centerIn: parent
+                spacing: 8
+                Label { text: searchField.text === "" ? "Your library is empty" : "No games match your search"; color: Theme.text; font.pixelSize: 16; font.bold: true; Layout.alignment: Qt.AlignHCenter }
+                Label { text: "Add an executable to start a testing session."; color: Theme.muted; font.pixelSize: 11; Layout.alignment: Qt.AlignHCenter }
+                Button { text: "Add a game"; onClicked: gameDialog.openForAdd(); Layout.alignment: Qt.AlignHCenter }
+            }
+        }
+    }
+
+    property string pendingRemoveId: ""
+    GameDialog { id: gameDialog }
+    LaunchProfileDialog { id: profileDialog }
+    Dialog {
+        id: removeDialog
+        modal: true
+        title: "Remove game from library?"
+        standardButtons: Dialog.Yes | Dialog.No
+        anchors.centerIn: Overlay.overlay
+        Label {
+            text: "This only removes the library entry. The executable and its files will not be changed."
+            color: Theme.muted
+            wrapMode: Text.WordWrap
+            width: 330
+        }
+        onAccepted: gameLibrary.remove_game(page.pendingRemoveId)
+    }
+    Dialog {
+        id: errorDialog
+        modal: true
+        title: "Game library"
+        standardButtons: Dialog.Ok
+        anchors.centerIn: Overlay.overlay
+        property string message: ""
+        Label { text: errorDialog.message; color: Theme.text; wrapMode: Text.WordWrap; width: 360 }
+    }
+    Connections {
+        target: gameLibrary
+        function onError_occurred(message) {
+            errorDialog.message = message
+            errorDialog.open()
+        }
+    }
+}

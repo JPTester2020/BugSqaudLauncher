@@ -1,0 +1,252 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Dialogs
+import QtQuick.Layouts
+import "../themes"
+
+Item {
+    id: root
+    property string selectedId: ""
+    property var selectedReport: ({})
+
+    function selectReport(reportId) {
+        selectedId = reportId
+        selectedReport = reportId === "" ? ({}) : bugReports.report(reportId)
+    }
+
+    Component.onCompleted: {
+        if (bugReports.count > 0)
+            selectReport(bugReports.first_report_id())
+    }
+
+    Connections {
+        target: bugReports
+        function onReport_count_changed() {
+            if (root.selectedId === "" && bugReports.count > 0)
+                root.selectReport(bugReports.first_report_id())
+            else if (root.selectedId !== "")
+                root.selectedReport = bugReports.report(root.selectedId)
+        }
+        function onError(message) { reportError.text = message; reportError.open() }
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: 26
+        spacing: 14
+        RowLayout {
+            Layout.fillWidth: true
+            ColumnLayout {
+                spacing: 3
+                Label { text: "Bug reports"; color: Theme.text; font.pixelSize: 18; font.bold: true }
+                Label { text: bugReports.count + (bugReports.count === 1 ? " saved report" : " saved reports"); color: Theme.muted; font.pixelSize: 10 }
+            }
+            Item { Layout.fillWidth: true }
+            Button { text: "+  New report"; onClicked: createDialog.open() }
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: 12
+
+            Rectangle {
+                Layout.preferredWidth: 340
+                Layout.fillHeight: true
+                color: Theme.surface
+                border.color: Theme.border
+                radius: 6
+                ListView {
+                    id: reportList
+                    anchors.fill: parent
+                    anchors.margins: 6
+                    clip: true
+                    model: bugReports
+                    delegate: Rectangle {
+                        required property string reportId
+                        required property string title
+                        required property string game
+                        required property string severity
+                        required property string status
+                        required property string updated
+                        width: reportList.width
+                        height: 66
+                        radius: 4
+                        color: root.selectedId === reportId ? Theme.raised : (index % 2 ? Theme.surface : Theme.background)
+                        border.color: root.selectedId === reportId ? Theme.accent : "transparent"
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.margins: 10
+                            spacing: 9
+                            Rectangle { width: 3; Layout.fillHeight: true; radius: 2; color: severity === "Critical" ? Theme.danger : severity === "High" ? Theme.gpu : severity === "Medium" ? Theme.info : Theme.muted }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 3
+                                Label { text: title; color: Theme.text; font.pixelSize: 11; font.bold: true; elide: Text.ElideRight; Layout.fillWidth: true }
+                                Label { text: (game || "Unassigned") + "  ·  " + severity; color: Theme.muted; font.pixelSize: 9; elide: Text.ElideRight; Layout.fillWidth: true }
+                                Label { text: status + "  ·  " + updated.substring(0, 10); color: Theme.muted; font.pixelSize: 9 }
+                            }
+                        }
+                        MouseArea { anchors.fill: parent; onClicked: root.selectReport(reportId) }
+                    }
+                    ScrollBar.vertical: ScrollBar { }
+                    Label { anchors.centerIn: parent; visible: bugReports.count === 0; text: "No reports yet.\nCreate one to record a bug."; color: Theme.muted; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter }
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                color: Theme.surface
+                border.color: Theme.border
+                radius: 6
+                visible: root.selectedId !== ""
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 20
+                    spacing: 12
+                    RowLayout {
+                        Layout.fillWidth: true
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 4
+                            Label { text: root.selectedReport.title || ""; color: Theme.text; font.pixelSize: 16; font.bold: true; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                            Label { text: (root.selectedReport.game || "Unassigned") + "  ·  " + (root.selectedReport.severity || ""); color: Theme.muted; font.pixelSize: 10 }
+                        }
+                        ComboBox {
+                            id: statusCombo
+                            model: ["Open", "In Progress", "Resolved", "Won't Fix"]
+                            currentIndex: Math.max(0, model.indexOf(root.selectedReport.status || "Open"))
+                            onActivated: bugReports.set_status(root.selectedId, currentText)
+                        }
+                    }
+                    Rectangle { Layout.fillWidth: true; height: 1; color: Theme.border }
+                    ScrollView {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        ColumnLayout {
+                            width: parent.width
+                            spacing: 12
+                            Repeater {
+                                model: [
+                                    { heading: "Description", body: root.selectedReport.description || "No description provided." },
+                                    { heading: "Steps to reproduce", body: root.selectedReport.steps || "No steps provided." },
+                                    { heading: "Expected result", body: root.selectedReport.expected || "Not provided." },
+                                    { heading: "Actual result", body: root.selectedReport.actual || "Not provided." }
+                                ]
+                                delegate: ColumnLayout {
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    spacing: 4
+                                    Label { text: modelData.heading; color: Theme.muted; font.pixelSize: 9; font.bold: true }
+                                    Label { text: modelData.body; color: Theme.text; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                }
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Item { Layout.fillWidth: true }
+                        Button { text: "Preview Markdown"; onClicked: previewDialog.open() }
+                        Button { text: "Export Markdown"; onClicked: exportDialog.open() }
+                        Button { text: "Delete"; onClicked: deleteDialog.open() }
+                    }
+                }
+            }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                visible: root.selectedId === "" && bugReports.count === 0
+                color: Theme.surface
+                border.color: Theme.border
+                radius: 6
+                Label { anchors.centerIn: parent; text: "Select a report or create a new one."; color: Theme.muted; font.pixelSize: 11 }
+            }
+        }
+    }
+
+    Dialog {
+        id: createDialog
+        title: "New bug report"
+        modal: true
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(560, root.width - 40)
+        standardButtons: Dialog.Save | Dialog.Cancel
+        onAccepted: {
+            const created = bugReports.create_report(titleField.text, gameField.text, severityBox.currentText, descriptionField.text, stepsField.text, expectedField.text, actualField.text, "Open")
+            if (created !== "") {
+                root.selectReport(created)
+                titleField.text = ""
+                gameField.text = ""
+                descriptionField.text = ""
+                stepsField.text = ""
+                expectedField.text = ""
+                actualField.text = ""
+            }
+        }
+        contentItem: ScrollView {
+            implicitHeight: Math.min(form.implicitHeight + 20, 560)
+            ColumnLayout {
+                id: form
+                width: parent.width
+                anchors.margins: 12
+                spacing: 8
+                Label { text: "Title"; color: Theme.muted; font.pixelSize: 10 }
+                TextField { id: titleField; Layout.fillWidth: true; placeholderText: "Short, specific summary" }
+                Label { text: "Game (optional)"; color: Theme.muted; font.pixelSize: 10 }
+                TextField { id: gameField; Layout.fillWidth: true; placeholderText: "Game or build name" }
+                Label { text: "Severity"; color: Theme.muted; font.pixelSize: 10 }
+                ComboBox { id: severityBox; model: ["Critical", "High", "Medium", "Low"]; currentIndex: 2 }
+                Label { text: "Description"; color: Theme.muted; font.pixelSize: 10 }
+                TextArea { id: descriptionField; Layout.fillWidth: true; implicitHeight: 70; wrapMode: TextEdit.Wrap; placeholderText: "What happened?" }
+                Label { text: "Steps to reproduce"; color: Theme.muted; font.pixelSize: 10 }
+                TextArea { id: stepsField; Layout.fillWidth: true; implicitHeight: 70; wrapMode: TextEdit.Wrap; placeholderText: "1. ..." }
+                Label { text: "Expected result"; color: Theme.muted; font.pixelSize: 10 }
+                TextArea { id: expectedField; Layout.fillWidth: true; implicitHeight: 54; wrapMode: TextEdit.Wrap }
+                Label { text: "Actual result"; color: Theme.muted; font.pixelSize: 10 }
+                TextArea { id: actualField; Layout.fillWidth: true; implicitHeight: 54; wrapMode: TextEdit.Wrap }
+            }
+        }
+    }
+    FileDialog {
+        id: exportDialog
+        title: "Export report"
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["Markdown files (*.md)", "All files (*)"]
+        defaultSuffix: "md"
+        onAccepted: bugReports.export_markdown(root.selectedId, selectedFile.toLocalFile())
+    }
+    Dialog {
+        id: previewDialog
+        title: "Markdown preview"
+        modal: true
+        width: Math.min(700, root.width - 40)
+        height: Math.min(620, root.height - 40)
+        anchors.centerIn: Overlay.overlay
+        standardButtons: Dialog.Close
+        contentItem: TextArea {
+            text: bugReports.markdown(root.selectedId)
+            readOnly: true
+            selectByMouse: true
+            wrapMode: TextEdit.Wrap
+            color: Theme.text
+        }
+    }
+    Dialog {
+        id: deleteDialog
+        title: "Delete report?"
+        modal: true
+        anchors.centerIn: Overlay.overlay
+        standardButtons: Dialog.Yes | Dialog.No
+        Label { text: "This permanently removes the selected report."; color: Theme.text; padding: 18 }
+        onAccepted: { bugReports.remove_report(root.selectedId); root.selectReport(bugReports.first_report_id()) }
+    }
+    Dialog {
+        id: reportError
+        title: "Bug report"
+        modal: true
+        anchors.centerIn: Overlay.overlay
+        standardButtons: Dialog.Ok
+        Label { id: reportErrorLabel; text: reportError.text; color: Theme.text; padding: 18 }
+        property string text: ""
+    }
+}

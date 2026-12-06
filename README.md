@@ -1,117 +1,91 @@
 <p align="center">
-  <img src="assets/icons/bugsquadicon.png" alt="BugSqaudLauncher PFP" width="200" height="200">
+  <img src="assets/icons/bugsquadicon.png" alt="BugSquadLauncher icon" width="112" height="112">
 </p>
 
-<h1 align="center">BugSqaudLauncher</h1>
+<h1 align="center">BugSquadLauncher</h1>
 
 <p align="center">
-  A debugging tool for testing games<br>
-  Built with <code>PySide6</code> and managed with <code>uv</code>.
-</p>
-
-<p align="center">
-  <a href="#installation"><img src="https://img.shields.io/badge/Python-3.13%2B-3776AB?style=for-the-badge&amp;logo=python&amp;logoColor=white" alt="Python 3.13 or newer"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3176A6?style=for-the-badge" alt="MIT license"></a>
-  <a href="https://docs.astral.sh/uv/"><img src="https://img.shields.io/badge/uv-DE5FE9?style=for-the-badge&amp;logo=uv&amp;logoColor=white" alt="Managed with uv"></a>
+  A desktop workspace for launching PC games, monitoring hardware, and organizing QA diagnostics.
 </p>
 
 <p align="center">
-  <a href="https://github.com/unclemelo/BugSqaudLauncher/actions/workflows/lint.yml"><img src="https://img.shields.io/badge/Lint-Ruff-D7FF64?style=for-the-badge&amp;logo=ruff&amp;logoColor=white" alt="Lint and format with Ruff"></a>
+  <img src="https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&amp;logoColor=white" alt="Python 3.13 or newer">
+  <img src="https://img.shields.io/badge/UI-PySide6%20%2B%20QML-41CD52?logo=qt&amp;logoColor=white" alt="PySide6 and QML">
+  <img src="https://img.shields.io/badge/Dependencies-uv-DE5FE9?logo=uv&amp;logoColor=white" alt="Managed with uv">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3176A6" alt="MIT license"></a>
 </p>
 
-<p align="center">
-  <a href="#installation">Installation</a> &middot;
-  <a href="#configuration">Configuration</a>
-</p>
+## Features
 
----
+- **Game Library:** Register executable files, add cover artwork, create launch profiles, launch games, and track sessions and playtime.
+- **Dashboard:** See system performance and return to the most recently played game.
+- **Hardware:** View available CPU, memory, and GPU utilization, temperature, clock, and memory readings. Unsupported sensors are identified in the UI.
+- **Performance:** Review recent CPU, memory, and GPU utilization. Load a PresentMon CSV to view an FPS heatmap, average FPS, and 1% low.
+- **Diagnostics:** Select one or more game log files to monitor appended entries, search them, and filter by severity. Selected paths are remembered locally.
+- **Bug Reports:** Create structured reports, update their status, preview Markdown, and export reports as Markdown files.
+- **Settings:** Configure local session-saving preferences.
+
+## Requirements
+
+- Windows 10 or newer is recommended for game launching and hardware sensor support.
+- Python 3.13 or newer.
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) for installing and running the project.
+- A PresentMon CSV capture to populate the FPS heatmap. BugSquadLauncher reads capture files; it does not start PresentMon capture sessions.
 
 ## Installation
 
-Python 3.10 or newer and [uv](https://docs.astral.sh/uv/getting-started/installation/) are required, along with a Discord Bot Application and token.
+Clone the repository and sync its dependencies:
 
-Clone the repository and install dependencies:
-
-```bash
-git clone https://github.com/unclemelo/BugSqaudLauncher
+```powershell
+git clone https://github.com/unclemelo/BugSqaudLauncher.git
 cd BugSqaudLauncher
 uv sync
 ```
 
-If you are setting up dependencies manually:
+## Run
 
-```bash
-uv add pyside6 psutil httpx nvidia-ml-py pythonnet markdown loguru pillow platformdirs watchdog pyinstaller pytest
-uv add --dev ruff
-```
+Start the desktop application from the project directory:
 
----
-
-## Configuration
-
-Make sure your `.gitignore` excludes local environment files and build/cache artifacts:
-
-```gitignore
-.env
-.venv/
-__pycache__/
-*.pyc
-.ruff_cache/
-```
-
----
-
-## Running BugSqaudLauncher
-
-Start the bot from the project root:
-
-```bash
+```powershell
 uv run python main.py
 ```
 
-On startup and shutdown, the console reports:
+## Build a Windows executable
 
-- Bot startup and Discord connection status
-- Successfully loaded Cogs and any failed extensions
-- Clean shutdown status
+Create a standalone, windowed executable with the application icon, QML files, fonts, and QtAwesome icon fonts bundled:
 
----
+```powershell
+uv sync --locked --group dev
+uv run pyinstaller --clean --noconfirm BugSquadLauncher.spec
+```
 
-## Development & Quality Checks
+The executable is written to `dist/BugSquadLauncher.exe`. The first launch can take longer because PyInstaller extracts its bundled Qt runtime. Share the `.exe` built for Windows; the build is platform-specific.
 
-BugSqaudLauncher uses [Ruff](https://docs.astral.sh/ruff/) for linting and formatting:
+## Getting started
 
-```bash
+1. Open **Game Library** and add a game executable. Artwork and launch profiles are optional.
+2. Launch a game from its library card. The launcher records the session and updates the Dashboard's recently played game.
+3. Open **Diagnostics** and select the game's `.log`, `.txt`, or other text log files to follow them while they change.
+4. On **Dashboard**, choose **Load CSV…** in the FPS heatmap to inspect a PresentMon CSV capture.
+5. Use **Bug Reports** to record an issue and export it for sharing with your team.
+
+## Local data
+
+Library records and game sessions use a local SQLite database. Bug reports and application preferences are also stored in the operating system's user data/settings locations. Game log files and PresentMon captures are read from the paths you select; the application does not upload them.
+
+The launcher writes its own diagnostic log separately from the game log files selected in the Diagnostics page.
+
+## Development checks
+
+Run the existing tests and static checks from the project directory:
+
+```powershell
+uv run pytest
 uv run ruff check .
-uv run ruff check . --fix
-uv run ruff format .
 uv run ruff format --check .
+uv run pyright
 ```
-
-Run both checks together before opening a pull request:
-
-```bash
-uv run ruff check . && uv run ruff format --check .
-```
-
----
-
-## Contributing
-
-Contributions, bug reports, and feature suggestions are welcome.
-
-1. Keep new features modular and aligned with the existing Cog layout.
-2. Run Ruff lint and format checks before submitting.
-3. Test your changes before opening a pull request.
-
----
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
-
----
-
-<p align="center">
-  <strong>BugSquadLauncher</strong> &mdash; Debugging Tool.
-</p>
+BugSquadLauncher is licensed under the [MIT License](LICENSE).

@@ -1,5 +1,47 @@
+# Local environment and secrets
 .env
+.env.*
+!.env.example
+!.env.sample
+
+# Python environments and build output
 .venv/
+venv/
+env/
+build/
+dist/
+*.egg-info/
+
+# Python bytecode and tool caches
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+.pytest_cache/
 .ruff_cache/
+.pyright/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Qt Quick generated caches
+.qmlcache/
+qmlcache/
+qmlcache_loader*
+
+# Local application output and temporary files
+logs/
+captures/
+*.log
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.db
+*.db-*
+*.tmp
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
