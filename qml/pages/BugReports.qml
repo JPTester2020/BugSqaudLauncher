@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
 import QtQuick.Layouts
+import "../components"
 import BugSquad 1.0
 
 Item {
@@ -170,6 +171,7 @@ Item {
         modal: true
         anchors.centerIn: Overlay.overlay
         width: Math.min(560, root.width - 40)
+        height: Math.min(600, root.height - 32)
         standardButtons: Dialog.Save | Dialog.Cancel
         onAccepted: {
             const created = bugReports.create_report(titleField.text, gameField.text, severityBox.currentText, descriptionField.text, stepsField.text, expectedField.text, actualField.text, "Open")
@@ -184,11 +186,16 @@ Item {
             }
         }
         contentItem: ScrollView {
-            implicitHeight: Math.min(form.implicitHeight + 20, 560)
+            id: createFormScroll
+            clip: true
+            contentWidth: availableWidth
+            contentHeight: form.implicitHeight + 24
+            implicitHeight: Math.min(form.implicitHeight + 24, root.height - 150)
+            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
             ColumnLayout {
                 id: form
-                width: parent.width
-                anchors.margins: 12
+                x: 12
+                width: createFormScroll.availableWidth - 24
                 spacing: 8
                 Label { text: "Title"; color: Theme.muted; font.pixelSize: 10 }
                 TextField { id: titleField; Layout.fillWidth: true; placeholderText: "Short, specific summary" }
@@ -197,13 +204,13 @@ Item {
                 Label { text: "Severity"; color: Theme.muted; font.pixelSize: 10 }
                 ComboBox { id: severityBox; model: ["Critical", "High", "Medium", "Low"]; currentIndex: 2 }
                 Label { text: "Description"; color: Theme.muted; font.pixelSize: 10 }
-                TextArea { id: descriptionField; Layout.fillWidth: true; implicitHeight: 70; wrapMode: TextEdit.Wrap; placeholderText: "What happened?" }
+                ScrollableTextArea { id: descriptionField; Layout.fillWidth: true; Layout.preferredHeight: 110; placeholderText: "What happened?" }
                 Label { text: "Steps to reproduce"; color: Theme.muted; font.pixelSize: 10 }
-                TextArea { id: stepsField; Layout.fillWidth: true; implicitHeight: 70; wrapMode: TextEdit.Wrap; placeholderText: "1. ..." }
+                ScrollableTextArea { id: stepsField; Layout.fillWidth: true; Layout.preferredHeight: 100; placeholderText: "1. ..." }
                 Label { text: "Expected result"; color: Theme.muted; font.pixelSize: 10 }
-                TextArea { id: expectedField; Layout.fillWidth: true; implicitHeight: 54; wrapMode: TextEdit.Wrap }
+                ScrollableTextArea { id: expectedField; Layout.fillWidth: true; Layout.preferredHeight: 82 }
                 Label { text: "Actual result"; color: Theme.muted; font.pixelSize: 10 }
-                TextArea { id: actualField; Layout.fillWidth: true; implicitHeight: 54; wrapMode: TextEdit.Wrap }
+                ScrollableTextArea { id: actualField; Layout.fillWidth: true; Layout.preferredHeight: 82 }
             }
         }
     }
@@ -213,7 +220,7 @@ Item {
         fileMode: FileDialog.SaveFile
         nameFilters: ["Markdown files (*.md)", "All files (*)"]
         defaultSuffix: "md"
-        onAccepted: bugReports.export_markdown(root.selectedId, selectedFile.toLocalFile())
+        onAccepted: bugReports.export_markdown(root.selectedId, gameLibrary.local_path(String(selectedFile)))
     }
     Dialog {
         id: previewDialog
