@@ -56,8 +56,9 @@ Item {
             Layout.fillHeight: true
             clip: true
             model: gameLibrary
-            cellWidth: 226
-            cellHeight: 454
+            property int columnCount: Math.max(1, Math.round(width / 310))
+            cellWidth: width / columnCount
+            cellHeight: cellWidth * 1.5 + 120
             delegate: Item {
                 width: gameGrid.cellWidth - 12
                 height: gameGrid.cellHeight - 12
