@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/icons/bugsquadicon.png" alt="BugSquadLauncher icon" width="112" height="112">
+  <img src="assets/icons/bugsquadicon.png" alt="BugSqaudLauncher icon" width="112" height="112">
 </p>
 
-<h1 align="center">BugSquadLauncher</h1>
+<h1 align="center">BugSqaudLauncher</h1>
 
 <p align="center">
   A desktop workspace for launching PC games, monitoring hardware, and organizing QA diagnostics.
