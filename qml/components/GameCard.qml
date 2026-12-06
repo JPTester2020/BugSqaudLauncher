@@ -8,6 +8,7 @@ Rectangle {
     required property string gameId
     required property string name
     required property string executablePath
+    required property string steamAppId
     required property string installDirectory
     required property string artworkPath
     required property string category
@@ -137,7 +138,9 @@ Rectangle {
                 Layout.fillWidth: true
                 text: card.running
                     ? (card.processName + " · PID " + card.processId + (card.memoryBytes !== null ? " · " + Math.round(card.memoryBytes / 1048576) + " MB" : ""))
-                    : card.category + " · " + card.executablePath
+                    : (card.steamAppId !== ""
+                        ? "Steam · App ID " + card.steamAppId
+                        : card.category + " · " + card.executablePath)
                 color: card.running ? Theme.accent : Theme.muted
                 font.pixelSize: 8
                 elide: Text.ElideMiddle
@@ -153,6 +156,7 @@ Rectangle {
                     textRole: "name"
                     valueRole: "id"
                     model: [{ "id": "", "name": "Default launch" }].concat(card.profiles)
+                    enabled: card.steamAppId === ""
                     background: Rectangle { radius: 7; color: Theme.background; border.color: Theme.border }
                     contentItem: Text {
                         leftPadding: 9
@@ -177,6 +181,7 @@ Rectangle {
                 Label { text: "⌁ " + Math.floor(card.totalPlaytime / 60) + " min"; color: Theme.muted; font.pixelSize: 9; Layout.fillWidth: true; elide: Text.ElideRight }
                 ToolButton {
                     ToolTip.text: "Launch profiles"
+                    enabled: card.steamAppId === ""
                     onClicked: card.profileRequested(card.gameId)
                     implicitWidth: 26; implicitHeight: 24
                     contentItem: Image { source: appController.icon_source("fa5s.cog", Theme.muted.toString()); width: 14; height: 14; fillMode: Image.PreserveAspectFit }

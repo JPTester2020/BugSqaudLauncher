@@ -28,7 +28,7 @@
 
 ## Features
 
-- **Game Library:** Register executable files, add cover artwork, create launch profiles, launch games, and track sessions and playtime.
+- **Game Library:** Register executable files or import installed Steam games, add cover artwork, create launch profiles for standalone games, launch through Steam, and track process IDs, sessions, and playtime.
 - **Dashboard:** See system performance and return to the most recently played game.
 - **Hardware:** View available CPU, memory, and GPU utilization, temperature, clock, and memory readings. Unsupported sensors are identified in the UI.
 - **Performance:** Review recent CPU, memory, and GPU utilization. Load a PresentMon CSV to view an FPS heatmap, average FPS, and 1% low.

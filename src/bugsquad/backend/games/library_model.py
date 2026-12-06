@@ -11,8 +11,11 @@ from PySide6.QtCore import (
     QAbstractListModel,
     QByteArray,
     QModelIndex,
+    QObject,
     QPersistentModelIndex,
+    QRunnable,
     Qt,
+    QThreadPool,
     QUrl,
     Signal,
     Slot,
@@ -20,9 +23,30 @@ from PySide6.QtCore import (
 
 from bugsquad.backend.games.game_manager import GameManager
 from bugsquad.backend.games.models import Game, RunningGame
+from bugsquad.backend.games.steam import (
+    download_steam_artwork,
+    installed_steam_games,
+)
 from bugsquad.database.game_repository import GameRepository
 
 _INVALID_INDEX = QModelIndex()
+
+
+class _ArtworkFetchSignals(QObject):
+    completed = Signal(str, str)
+
+
+class _ArtworkFetchWorker(QRunnable):
+    def __init__(self, game_id: str, app_id: str, cache_directory: Path) -> None:
+        super().__init__()
+        self.game_id = game_id
+        self.app_id = app_id
+        self.cache_directory = cache_directory
+        self.signals = _ArtworkFetchSignals()
+
+    def run(self) -> None:
+        artwork_path = download_steam_artwork(self.app_id, self.cache_directory) or ""
+        self.signals.completed.emit(self.game_id, artwork_path)
 
 
 class GameLibraryModel(QAbstractListModel):
@@ -47,6 +71,7 @@ class GameLibraryModel(QAbstractListModel):
     MemoryBytesRole = GameIdRole + 12
     TotalPlaytimeRole = GameIdRole + 13
     ProfilesRole = GameIdRole + 14
+    SteamAppIdRole = GameIdRole + 15
 
     def __init__(
         self,
@@ -62,6 +87,8 @@ class GameLibraryModel(QAbstractListModel):
         self._games: list[Game] = []
         self._profiles: dict[str, list[dict[str, str]]] = {}
         self._processes: dict[str, RunningGame] = {}
+        self._artwork_attempted: set[str] = set()
+        self._artwork_workers: dict[str, _ArtworkFetchWorker] = {}
         self._manager.process_updated.connect(self._process_updated)
         self._manager.game_launched.connect(self._session_changed)
         self._manager.session_finished.connect(self._session_finished)
@@ -85,6 +112,7 @@ class GameLibraryModel(QAbstractListModel):
             self.MemoryBytesRole: QByteArray(b"memoryBytes"),
             self.TotalPlaytimeRole: QByteArray(b"totalPlaytime"),
             self.ProfilesRole: QByteArray(b"profiles"),
+            self.SteamAppIdRole: QByteArray(b"steamAppId"),
         }
 
     def rowCount(
@@ -110,7 +138,8 @@ class GameLibraryModel(QAbstractListModel):
             self.ArtworkPathRole: game.artwork_path or "",
             self.CategoryRole: game.category or "Uncategorized",
             self.FavoriteRole: game.favorite,
-            self.ExistsRole: Path(game.executable_path).is_file(),
+            self.ExistsRole: bool(game.steam_app_id)
+            or Path(game.executable_path).is_file(),
             self.RunningRole: self._manager.process_manager.has_game(game.id),
             self.ProcessIdRole: process.process_id if process else 0,
             self.ProcessNameRole: process.process_name if process else "",
@@ -118,6 +147,7 @@ class GameLibraryModel(QAbstractListModel):
             self.MemoryBytesRole: process.memory_bytes if process else None,
             self.TotalPlaytimeRole: game.total_playtime,
             self.ProfilesRole: self._profiles.get(game.id, []),
+            self.SteamAppIdRole: game.steam_app_id or "",
         }
         if role == Qt.ItemDataRole.DisplayRole:
             return game.name
@@ -145,7 +175,8 @@ class GameLibraryModel(QAbstractListModel):
             "lastPlayed": game.last_played or "",
             "hasBeenPlayed": game.last_played is not None,
             "totalPlaytime": game.total_playtime,
-            "executableExists": Path(game.executable_path).is_file(),
+            "executableExists": bool(game.steam_app_id)
+            or Path(game.executable_path).is_file(),
             "running": self._manager.process_manager.has_game(game.id),
         }
 
@@ -190,6 +221,7 @@ class GameLibraryModel(QAbstractListModel):
             self.endResetModel()
             self.library_changed.emit()
             self.recent_game_changed.emit()
+            self._queue_missing_steam_artwork(games)
         except (sqlite3.Error, OSError, ValueError, TypeError) as error:
             self.error_occurred.emit(f"Could not load the game library: {error}")
 
@@ -209,6 +241,77 @@ class GameLibraryModel(QAbstractListModel):
                 install_directory=install_directory,
                 artwork_path=artwork,
                 category=category or None,
+            )
+            self.refresh()
+            return game.id
+        except (sqlite3.Error, OSError, ValueError) as error:
+            self.error_occurred.emit(str(error))
+            return ""
+
+    @Slot(result=list)
+    def steam_games(self) -> list[dict[str, str]]:
+        """List installed Steam games that are not already in the launcher."""
+        existing = {
+            game.steam_app_id
+            for game in self._repository.list_games()
+            if game.steam_app_id
+        }
+        try:
+            return [
+                {
+                    "appId": game.app_id,
+                    "name": game.name,
+                    "installDirectory": game.install_directory,
+                }
+                for game in installed_steam_games()
+                if game.app_id not in existing
+            ]
+        except OSError as error:
+            self.error_occurred.emit(f"Could not scan Steam libraries: {error}")
+            return []
+
+    def _queue_missing_steam_artwork(self, games: list[Game]) -> None:
+        cache_directory = self._repository.database.path.parent / "steam-artwork"
+        for game in games:
+            if (
+                not game.steam_app_id
+                or game.artwork_path
+                or game.id in self._artwork_attempted
+            ):
+                continue
+            self._artwork_attempted.add(game.id)
+            worker = _ArtworkFetchWorker(game.id, game.steam_app_id, cache_directory)
+            worker.signals.completed.connect(self._steam_artwork_finished)
+            self._artwork_workers[game.id] = worker
+            QThreadPool.globalInstance().start(worker)
+
+    @Slot(str, str)
+    def _steam_artwork_finished(self, game_id: str, artwork_path: str) -> None:
+        self._artwork_workers.pop(game_id, None)
+        if not artwork_path:
+            return
+        try:
+            if self._repository.update_game(game_id, artwork_path=artwork_path):
+                self.refresh()
+        except (sqlite3.Error, OSError, ValueError) as error:
+            self.error_occurred.emit(f"Could not save Steam artwork: {error}")
+
+    @Slot(str, result=str)
+    def add_steam_game(self, app_id: str) -> str:
+        """Import an installed Steam game into the launcher library."""
+        try:
+            selected = next(
+                (game for game in installed_steam_games() if game.app_id == app_id),
+                None,
+            )
+            if selected is None:
+                raise ValueError("That installed Steam game could not be found")
+            game = self._repository.add_game(
+                name=selected.name,
+                executable_path="",
+                install_directory=selected.install_directory,
+                category="Steam",
+                steam_app_id=selected.app_id,
             )
             self.refresh()
             return game.id

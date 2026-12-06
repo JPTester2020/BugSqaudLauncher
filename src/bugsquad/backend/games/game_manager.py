@@ -15,6 +15,7 @@ from bugsquad.backend.games.game_launcher import (
 )
 from bugsquad.backend.games.models import GameSession, RunningGame
 from bugsquad.backend.games.process_manager import ProcessManager
+from bugsquad.backend.games.steam import launch_steam_game
 from bugsquad.database.game_repository import GameRepository
 
 
@@ -57,6 +58,24 @@ class GameManager(QObject):
                     raise InvalidLaunchConfigurationError(
                         "The selected launch profile does not belong to this game"
                     )
+
+            if game.steam_app_id:
+                if profile is not None:
+                    raise InvalidLaunchConfigurationError(
+                        "Launch profiles are not supported for Steam games yet"
+                    )
+                process = launch_steam_game(game.steam_app_id)
+                try:
+                    session = self.repository.start_session(game.id, None, None)
+                    self.process_manager.add_session(game, session, process, steam=True)
+                except Exception:
+                    try:
+                        process.terminate()
+                    except OSError:
+                        pass
+                    raise
+                self.game_launched.emit(session)
+                return session
 
             executable = (
                 profile.executable_override

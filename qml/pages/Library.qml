@@ -33,6 +33,15 @@ Item {
                 onCurrentTextChanged: gameLibrary.set_category(currentText)
             }
             Button {
+                text: "Import Steam"
+                implicitHeight: 38
+                onClicked: {
+                    steamGamePicker.model = gameLibrary.steam_games()
+                    steamGamePicker.currentIndex = 0
+                    steamImportDialog.open()
+                }
+            }
+            Button {
                 text: "+  Add game"
                 implicitHeight: 38
                 onClicked: gameDialog.openForAdd()
@@ -55,6 +64,7 @@ Item {
                 required property string gameId
                 required property string name
                 required property string executablePath
+                required property string steamAppId
                 required property string installDirectory
                 required property string artworkPath
                 required property string category
@@ -72,6 +82,7 @@ Item {
                     gameId: parent.gameId
                     name: parent.name
                     executablePath: parent.executablePath
+                    steamAppId: parent.steamAppId
                     installDirectory: parent.installDirectory
                     artworkPath: parent.artworkPath
                     category: parent.category
@@ -114,6 +125,40 @@ Item {
     property string pendingRemoveId: ""
     GameDialog { id: gameDialog }
     LaunchProfileDialog { id: profileDialog }
+    Dialog {
+        id: steamImportDialog
+        modal: true
+        title: "Import an installed Steam game"
+        standardButtons: Dialog.Cancel
+        anchors.centerIn: Overlay.overlay
+        width: 420
+        contentItem: ColumnLayout {
+            Label {
+                text: steamGamePicker.count > 0
+                    ? "Choose an installed game. Steam will launch it and the launcher will monitor its process."
+                    : "No unimported installed Steam games were found. Make sure Steam is installed and its library is available."
+                color: Theme.muted
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
+            }
+            ComboBox {
+                id: steamGamePicker
+                Layout.fillWidth: true
+                textRole: "name"
+                valueRole: "appId"
+                enabled: count > 0
+            }
+            Button {
+                text: "Add to library"
+                enabled: steamGamePicker.count > 0
+                Layout.alignment: Qt.AlignRight
+                onClicked: {
+                    if (gameLibrary.add_steam_game(steamGamePicker.currentValue) !== "")
+                        steamImportDialog.close()
+                }
+            }
+        }
+    }
     Dialog {
         id: removeDialog
         modal: true

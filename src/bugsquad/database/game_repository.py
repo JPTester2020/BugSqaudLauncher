@@ -27,6 +27,7 @@ def _game(row: sqlite3.Row) -> Game:
         date_added=row["date_added"],
         last_played=row["last_played"],
         total_playtime=float(row["total_playtime"]),
+        steam_app_id=row["steam_app_id"],
     )
 
 
@@ -73,13 +74,17 @@ class GameRepository:
         description: str = "",
         category: str | None = None,
         favorite: bool = False,
+        steam_app_id: str | None = None,
     ) -> Game:
         """Register an executable path without requiring it to exist at registration time."""
         clean_name = name.strip()
         if not clean_name:
             raise ValueError("Game name cannot be empty")
-        if not executable_path.strip():
-            raise ValueError("Executable path cannot be empty")
+        normalized_app_id = str(steam_app_id).strip() if steam_app_id else None
+        if not executable_path.strip() and not normalized_app_id:
+            raise ValueError("Choose an executable or a Steam game")
+        if normalized_app_id and not normalized_app_id.isdecimal():
+            raise ValueError("Steam App ID must contain digits only")
         game_id = str(uuid.uuid4())
         with self.database.connection() as connection:
             if category:
@@ -88,9 +93,9 @@ class GameRepository:
                 )
             connection.execute(
                 """INSERT INTO games
-                   (id, name, executable_path, install_directory, artwork_path,
-                    description, category, favorite, date_added)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (id, name, executable_path, install_directory, artwork_path,
+                     description, category, favorite, date_added, steam_app_id)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     game_id,
                     clean_name,
@@ -101,6 +106,7 @@ class GameRepository:
                     category,
                     int(favorite),
                     _timestamp(),
+                    normalized_app_id,
                 ),
             )
         result = self.get_game(game_id)
@@ -324,6 +330,14 @@ class GameRepository:
                 (duration, row["game_id"]),
             )
         return self.get_session(session_id)
+
+    def update_session_process_id(self, session_id: str, process_id: int) -> None:
+        """Record the actual game process after a platform launcher starts it."""
+        with self.database.connection() as connection:
+            connection.execute(
+                "UPDATE game_sessions SET process_id = ? WHERE id = ? AND ended_at IS NULL",
+                (process_id, session_id),
+            )
 
     def get_session(self, session_id: str) -> GameSession | None:
         with self.database.connection() as connection:
