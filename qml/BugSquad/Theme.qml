@@ -1,6 +1,6 @@
-import QtQuick
-
 pragma Singleton
+
+import QtQuick
 
 QtObject {
     readonly property string fontFamily: "IBM Plex Sans"

@@ -44,7 +44,9 @@ jobs:
       - name: Lint all QML files
         shell: bash
         run: |
-          mapfile -d '' qml_files < <(find qml -type f -name '*.qml' -print0)
+          # Theme.qml is checked through its BugSquad module import below; linting
+          # the singleton file as a standalone input loses its qmldir context.
+          mapfile -d '' qml_files < <(find qml -type f -name '*.qml' ! -path 'qml/BugSquad/Theme.qml' -print0)
           if ((${#qml_files[@]} == 0)); then
             echo 'No QML files found.' >&2
             exit 1
