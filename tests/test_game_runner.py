@@ -138,12 +138,15 @@ def test_steam_session_tracks_game_pid_and_finishes_after_game_exits(
 
     process_manager = ProcessManager(repository)
     tracked = _TrackedSession(
-        game, session, cast(subprocess.Popen[bytes], LauncherProcess()), steam=True
+        game,
+        session,
+        cast(subprocess.Popen[bytes], LauncherProcess()),
+        external_launcher=True,
     )
     process_manager._sessions[session.id] = tracked
     monkeypatch.setattr(
         process_manager,
-        "_discover_steam_processes",
+        "_discover_external_processes",
         lambda current: current.known_processes.update(
             {os.getpid(): psutil.Process().create_time()}
         ),
@@ -157,7 +160,7 @@ def test_steam_session_tracks_game_pid_and_finishes_after_game_exits(
     assert running.ended_at is None
 
     monkeypatch.setattr(
-        process_manager, "_discover_steam_processes", lambda _current: None
+        process_manager, "_discover_external_processes", lambda _current: None
     )
     tracked.known_processes.clear()
     process_manager._poll_session(session.id, tracked)
@@ -166,3 +169,30 @@ def test_steam_session_tracks_game_pid_and_finishes_after_game_exits(
     assert finished is not None
     assert finished.status == "exited"
     assert finished.ended_at is not None
+
+
+def test_epic_external_session_tracks_game_without_launcher_process(
+    tmp_path: Path, monkeypatch
+) -> None:
+    repository = GameRepository(tmp_path / "library.sqlite3")
+    game = repository.add_game(
+        "Epic game", "", str(tmp_path), epic_app_name="EpicGameApp"
+    )
+    session = repository.start_session(game.id, None, None)
+    process_manager = ProcessManager(repository)
+    tracked = _TrackedSession(game, session, None, external_launcher=True)
+    process_manager._sessions[session.id] = tracked
+    monkeypatch.setattr(
+        process_manager,
+        "_discover_external_processes",
+        lambda current: current.known_processes.update(
+            {os.getpid(): psutil.Process().create_time()}
+        ),
+    )
+
+    process_manager._poll_session(session.id, tracked)
+
+    running = repository.get_session(session.id)
+    assert running is not None
+    assert running.process_id == os.getpid()
+    assert running.ended_at is None

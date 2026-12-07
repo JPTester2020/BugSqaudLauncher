@@ -21,6 +21,7 @@ from PySide6.QtCore import (
     Slot,
 )
 
+from bugsquad.backend.games.epic import installed_epic_games
 from bugsquad.backend.games.game_manager import GameManager
 from bugsquad.backend.games.models import Game, RunningGame
 from bugsquad.backend.games.steam import (
@@ -72,6 +73,8 @@ class GameLibraryModel(QAbstractListModel):
     TotalPlaytimeRole = GameIdRole + 13
     ProfilesRole = GameIdRole + 14
     SteamAppIdRole = GameIdRole + 15
+    EpicAppNameRole = GameIdRole + 16
+    PlatformRole = GameIdRole + 17
 
     def __init__(
         self,
@@ -113,6 +116,8 @@ class GameLibraryModel(QAbstractListModel):
             self.TotalPlaytimeRole: QByteArray(b"totalPlaytime"),
             self.ProfilesRole: QByteArray(b"profiles"),
             self.SteamAppIdRole: QByteArray(b"steamAppId"),
+            self.EpicAppNameRole: QByteArray(b"epicAppName"),
+            self.PlatformRole: QByteArray(b"platform"),
         }
 
     def rowCount(
@@ -138,7 +143,7 @@ class GameLibraryModel(QAbstractListModel):
             self.ArtworkPathRole: game.artwork_path or "",
             self.CategoryRole: game.category or "Uncategorized",
             self.FavoriteRole: game.favorite,
-            self.ExistsRole: bool(game.steam_app_id)
+            self.ExistsRole: bool(game.steam_app_id or game.epic_app_name)
             or Path(game.executable_path).is_file(),
             self.RunningRole: self._manager.process_manager.has_game(game.id),
             self.ProcessIdRole: process.process_id if process else 0,
@@ -148,6 +153,12 @@ class GameLibraryModel(QAbstractListModel):
             self.TotalPlaytimeRole: game.total_playtime,
             self.ProfilesRole: self._profiles.get(game.id, []),
             self.SteamAppIdRole: game.steam_app_id or "",
+            self.EpicAppNameRole: game.epic_app_name or "",
+            self.PlatformRole: "Steam"
+            if game.steam_app_id
+            else "Epic Games"
+            if game.epic_app_name
+            else "",
         }
         if role == Qt.ItemDataRole.DisplayRole:
             return game.name
@@ -270,6 +281,28 @@ class GameLibraryModel(QAbstractListModel):
             self.error_occurred.emit(f"Could not scan Steam libraries: {error}")
             return []
 
+    @Slot(result=list)
+    def epic_games(self) -> list[dict[str, str]]:
+        """List installed Epic games not already registered in the library."""
+        existing = {
+            game.epic_app_name
+            for game in self._repository.list_games()
+            if game.epic_app_name
+        }
+        try:
+            return [
+                {
+                    "appName": game.app_name,
+                    "name": game.name,
+                    "installDirectory": game.install_directory,
+                }
+                for game in installed_epic_games()
+                if game.app_name not in existing
+            ]
+        except OSError as error:
+            self.error_occurred.emit(f"Could not scan Epic Games manifests: {error}")
+            return []
+
     def _queue_missing_steam_artwork(self, games: list[Game]) -> None:
         cache_directory = self._repository.database.path.parent / "steam-artwork"
         for game in games:
@@ -312,6 +345,29 @@ class GameLibraryModel(QAbstractListModel):
                 install_directory=selected.install_directory,
                 category="Steam",
                 steam_app_id=selected.app_id,
+            )
+            self.refresh()
+            return game.id
+        except (sqlite3.Error, OSError, ValueError) as error:
+            self.error_occurred.emit(str(error))
+            return ""
+
+    @Slot(str, result=str)
+    def add_epic_game(self, app_name: str) -> str:
+        """Import an installed Epic game into the launcher library."""
+        try:
+            selected = next(
+                (game for game in installed_epic_games() if game.app_name == app_name),
+                None,
+            )
+            if selected is None:
+                raise ValueError("That installed Epic game could not be found")
+            game = self._repository.add_game(
+                name=selected.name,
+                executable_path=selected.executable_path,
+                install_directory=selected.install_directory,
+                category="Epic Games",
+                epic_app_name=selected.app_name,
             )
             self.refresh()
             return game.id

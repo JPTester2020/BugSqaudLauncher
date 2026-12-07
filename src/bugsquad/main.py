@@ -10,6 +10,7 @@ from PySide6.QtGui import QFont, QFontDatabase, QGuiApplication, QIcon
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
 
+from bugsquad._build_version import APP_VERSION
 from bugsquad.core.application import ApplicationController
 from bugsquad.core.paths import (
     get_app_icon_path,
@@ -34,7 +35,7 @@ def main() -> int:
     app = QGuiApplication(sys.argv)
     app.setApplicationName("BugSquadLauncher")
     app.setOrganizationName("BugSquad")
-    app.setApplicationVersion("0.1.0")
+    app.setApplicationVersion(APP_VERSION)
     app.setWindowIcon(QIcon(str(get_app_icon_path())))
 
     for font_file in ("IBMPlexSans[wdth,wght].ttf", "IBMPlexMono-Regular.ttf"):

@@ -54,14 +54,46 @@ jobs:
       - name: Install locked dependencies
         run: uv sync --locked --group dev
 
-      - name: Build executable
+      - name: Set build version from release tag
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        shell: pwsh
+        run: |
+          $releaseVersion = $env:RELEASE_TAG -replace '^v', ''
+          $versionSource = 'APP_VERSION = "' + $releaseVersion + '"'
+          [System.IO.File]::WriteAllText(
+            "src/bugsquad/_build_version.py",
+            $versionSource,
+            [System.Text.UTF8Encoding]::new($false)
+          )
+
+      - name: Build launcher executable
         run: uv run --locked pyinstaller --clean --noconfirm BugSquadLauncher.spec
+      - name: Build updater helper
+        run: uv run --locked pyinstaller --clean --noconfirm BugSquadUpdater.spec
+
+      - name: Generate update checksums
+        shell: pwsh
+        run: |
+          $hashes = @{}
+          foreach ($fileName in @("BugSquadLauncher.exe", "BugSquadUpdater.exe")) {
+            $hashes[$fileName] = (Get-FileHash "dist/$fileName" -Algorithm SHA256).Hash.ToLowerInvariant()
+          }
+          $json = $hashes | ConvertTo-Json -Compress
+          [System.IO.File]::WriteAllText(
+            "dist/SHA256SUMS.json",
+            $json,
+            [System.Text.UTF8Encoding]::new($false)
+          )
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v7
         with:
           name: BugSquadLauncher-windows-x64
-          path: dist/BugSquadLauncher.exe
+          path: |
+            dist/BugSquadLauncher.exe
+            dist/BugSquadUpdater.exe
+            dist/SHA256SUMS.json
           if-no-files-found: error
 
   build-linux:
@@ -91,6 +123,13 @@ jobs:
       - name: Install locked dependencies
         run: uv sync --locked --group dev
 
+      - name: Set build version from release tag
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          RELEASE_VERSION="${RELEASE_TAG#v}"
+          printf 'APP_VERSION = "%s"\n' "$RELEASE_VERSION" > src/bugsquad/_build_version.py
+
       - name: Build executable and archive
         run: |
           uv run --locked pyinstaller --clean --noconfirm BugSquadLauncher.spec
@@ -118,4 +157,6 @@ jobs:
         with:
           files: |
             BugSquadLauncher-windows-x64/BugSquadLauncher.exe
+            BugSquadLauncher-windows-x64/BugSquadUpdater.exe
+            BugSquadLauncher-windows-x64/SHA256SUMS.json
             BugSquadLauncher-linux-x86_64/BugSquadLauncher-linux-x86_64.tar.gz
