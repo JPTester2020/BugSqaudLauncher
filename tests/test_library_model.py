@@ -4,6 +4,7 @@ from pathlib import Path
 from PySide6.QtCore import QCoreApplication, QUrl
 
 from bugsquad.backend.games import library_model as library_model_module
+from bugsquad.backend.games.epic import EpicGame
 from bugsquad.backend.games.game_manager import GameManager
 from bugsquad.backend.games.library_model import GameLibraryModel
 from bugsquad.database.game_repository import GameRepository
@@ -73,3 +74,37 @@ def test_missing_steam_artwork_is_fetched_in_background(
         assert model.data(model.index(0, 0), model.ArtworkPathRole) == str(cover_path)
     finally:
         manager.close()
+
+
+def test_library_model_imports_installed_epic_game(tmp_path: Path, monkeypatch) -> None:
+    app = QCoreApplication.instance() or QCoreApplication([])
+    repository = GameRepository(tmp_path / "library.sqlite3")
+    install_directory = tmp_path / "Epic Game"
+    install_directory.mkdir()
+    executable = install_directory / "Game.exe"
+    monkeypatch.setattr(
+        library_model_module,
+        "installed_epic_games",
+        lambda: [
+            EpicGame(
+                "EpicGameApp",
+                "Epic Game",
+                str(install_directory),
+                str(executable),
+            )
+        ],
+    )
+    manager = GameManager(repository)
+    model = GameLibraryModel(repository, manager)
+    try:
+        game_id = model.add_epic_game("EpicGameApp")
+
+        game = repository.get_game(game_id)
+        assert game is not None
+        assert game.name == "Epic Game"
+        assert game.epic_app_name == "EpicGameApp"
+        assert game.install_directory == str(install_directory)
+        assert model.data(model.index(0, 0), model.PlatformRole) == "Epic Games"
+    finally:
+        manager.close()
+        app.processEvents()

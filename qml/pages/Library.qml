@@ -33,13 +33,9 @@ Item {
                 onCurrentTextChanged: gameLibrary.set_category(currentText)
             }
             Button {
-                text: "Import Steam"
+                text: "Import"
                 implicitHeight: 38
-                onClicked: {
-                    steamGamePicker.model = gameLibrary.steam_games()
-                    steamGamePicker.currentIndex = 0
-                    steamImportDialog.open()
-                }
+                onClicked: storeImportMenu.open()
             }
             Button {
                 text: "+  Add game"
@@ -66,6 +62,8 @@ Item {
                 required property string name
                 required property string executablePath
                 required property string steamAppId
+                required property string epicAppName
+                required property string platform
                 required property string installDirectory
                 required property string artworkPath
                 required property string category
@@ -84,6 +82,8 @@ Item {
                     name: parent.name
                     executablePath: parent.executablePath
                     steamAppId: parent.steamAppId
+                    epicAppName: parent.epicAppName
+                    platform: parent.platform
                     installDirectory: parent.installDirectory
                     artworkPath: parent.artworkPath
                     category: parent.category
@@ -124,6 +124,25 @@ Item {
     }
 
     property string pendingRemoveId: ""
+    Menu {
+        id: storeImportMenu
+        MenuItem {
+            text: "Import from Steam"
+            onTriggered: {
+                steamGamePicker.model = gameLibrary.steam_games()
+                steamGamePicker.currentIndex = 0
+                steamImportDialog.open()
+            }
+        }
+        MenuItem {
+            text: "Import from Epic Games"
+            onTriggered: {
+                epicGamePicker.model = gameLibrary.epic_games()
+                epicGamePicker.currentIndex = 0
+                epicImportDialog.open()
+            }
+        }
+    }
     GameDialog { id: gameDialog }
     LaunchProfileDialog { id: profileDialog }
     Dialog {
@@ -156,6 +175,40 @@ Item {
                 onClicked: {
                     if (gameLibrary.add_steam_game(steamGamePicker.currentValue) !== "")
                         steamImportDialog.close()
+                }
+            }
+        }
+    }
+    Dialog {
+        id: epicImportDialog
+        modal: true
+        title: "Import an installed Epic Games title"
+        standardButtons: Dialog.Cancel
+        anchors.centerIn: Overlay.overlay
+        width: 420
+        contentItem: ColumnLayout {
+            Label {
+                text: epicGamePicker.count > 0
+                    ? "Choose an installed game. Epic Games Launcher will start it and BugSquadLauncher will monitor its process."
+                    : "No unimported installed Epic games were found. Make sure Epic Games Launcher is installed and the games are installed."
+                color: Theme.muted
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
+            }
+            ComboBox {
+                id: epicGamePicker
+                Layout.fillWidth: true
+                textRole: "name"
+                valueRole: "appName"
+                enabled: count > 0
+            }
+            Button {
+                text: "Add to library"
+                enabled: epicGamePicker.count > 0
+                Layout.alignment: Qt.AlignRight
+                onClicked: {
+                    if (gameLibrary.add_epic_game(epicGamePicker.currentValue) !== "")
+                        epicImportDialog.close()
                 }
             }
         }

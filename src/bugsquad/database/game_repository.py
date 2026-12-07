@@ -28,6 +28,7 @@ def _game(row: sqlite3.Row) -> Game:
         last_played=row["last_played"],
         total_playtime=float(row["total_playtime"]),
         steam_app_id=row["steam_app_id"],
+        epic_app_name=row["epic_app_name"],
     )
 
 
@@ -75,16 +76,24 @@ class GameRepository:
         category: str | None = None,
         favorite: bool = False,
         steam_app_id: str | None = None,
+        epic_app_name: str | None = None,
     ) -> Game:
         """Register an executable path without requiring it to exist at registration time."""
         clean_name = name.strip()
         if not clean_name:
             raise ValueError("Game name cannot be empty")
         normalized_app_id = str(steam_app_id).strip() if steam_app_id else None
-        if not executable_path.strip() and not normalized_app_id:
-            raise ValueError("Choose an executable or a Steam game")
+        normalized_epic_app_name = epic_app_name.strip() if epic_app_name else None
+        if not executable_path.strip() and not (
+            normalized_app_id or normalized_epic_app_name
+        ):
+            raise ValueError("Choose an executable or an imported store game")
+        if normalized_app_id and normalized_epic_app_name:
+            raise ValueError("A game can only belong to one store launcher")
         if normalized_app_id and not normalized_app_id.isdecimal():
             raise ValueError("Steam App ID must contain digits only")
+        if normalized_epic_app_name and "\0" in normalized_epic_app_name:
+            raise ValueError("Epic App Name contains an invalid character")
         game_id = str(uuid.uuid4())
         with self.database.connection() as connection:
             if category:
@@ -94,8 +103,9 @@ class GameRepository:
             connection.execute(
                 """INSERT INTO games
                     (id, name, executable_path, install_directory, artwork_path,
-                     description, category, favorite, date_added, steam_app_id)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                     description, category, favorite, date_added, steam_app_id,
+                     epic_app_name)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     game_id,
                     clean_name,
@@ -107,6 +117,7 @@ class GameRepository:
                     int(favorite),
                     _timestamp(),
                     normalized_app_id,
+                    normalized_epic_app_name,
                 ),
             )
         result = self.get_game(game_id)

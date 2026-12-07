@@ -28,13 +28,14 @@
 
 ## Features
 
-- **Game Library:** Register executable files or import installed Steam games, add cover artwork, create launch profiles for standalone games, launch through Steam, and track process IDs, sessions, and playtime.
+- **Game Library:** Register executable files or import installed Steam and Epic games, add cover artwork, create launch profiles for standalone games, launch through their store clients, and track process IDs, sessions, and playtime.
 - **Dashboard:** See system performance and return to the most recently played game.
 - **Hardware:** View available CPU, memory, and GPU utilization, temperature, clock, and memory readings. Unsupported sensors are identified in the UI.
 - **Performance:** Review recent CPU, memory, and GPU utilization. Load a PresentMon CSV to view an FPS heatmap, average FPS, and 1% low.
 - **Diagnostics:** Select one or more game log files to monitor appended entries, search them, and filter by severity. Selected paths are remembered locally.
 - **Bug Reports:** Create structured reports, update their status, preview Markdown, and export reports as Markdown files.
 - **Settings:** Configure local session-saving preferences.
+- **Self-updates:** Packaged Windows builds can check GitHub Releases, download and verify the latest launcher, then restart into the updated version.
 
 ## Requirements
 
@@ -71,6 +72,8 @@ uv run pyinstaller --clean --noconfirm BugSquadLauncher.spec
 ```
 
 The executable is written to `dist/BugSquadLauncher.exe`. The first launch can take longer because PyInstaller extracts its bundled Qt runtime. Share the `.exe` built for Windows; the build is platform-specific.
+
+Windows release builds include an updater helper and SHA-256 manifest alongside the launcher. Click the download icon in the top toolbar to check for the latest GitHub release and install it. Existing installations need to install an updater-enabled release once before they can update themselves. The current Linux package does not support in-app updates.
 
 ## Getting started
 

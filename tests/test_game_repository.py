@@ -106,7 +106,7 @@ def test_database_context_closes_connection_after_transaction(tmp_path: Path) ->
 
     with pytest.raises(sqlite3.ProgrammingError, match="closed database"):
         connection.execute("SELECT 1")
-        assert connection.execute("PRAGMA user_version").fetchone() == (2,)
+        assert connection.execute("PRAGMA user_version").fetchone() == (3,)
 
 
 def test_registration_rejects_empty_names_and_executable_paths(tmp_path: Path) -> None:
@@ -140,3 +140,19 @@ def test_steam_game_registration_rejects_non_numeric_app_id(
 
     with pytest.raises(ValueError, match="digits only"):
         repository.add_game("Steam Game", "", steam_app_id="abc")
+
+
+def test_epic_game_registration_persists_app_name_without_direct_executable(
+    tmp_path: Path,
+) -> None:
+    repository = GameRepository(tmp_path / "library.sqlite3")
+
+    game = repository.add_game(
+        "Epic Game",
+        "",
+        install_directory=str(tmp_path / "Epic Game"),
+        epic_app_name="EpicGameApp",
+    )
+
+    assert game.epic_app_name == "EpicGameApp"
+    assert repository.get_game(game.id) == game

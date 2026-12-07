@@ -24,6 +24,7 @@ from bugsquad.core.paths import (
     get_reports_path,
 )
 from bugsquad.database.game_repository import GameRepository
+from bugsquad.update_manager import UpdateManager
 
 
 class ApplicationController(QObject):
@@ -32,6 +33,7 @@ class ApplicationController(QObject):
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._settings = QSettings()
+        self._update_manager = UpdateManager(self)
         self._game_repository = GameRepository(get_database_path())
         self._game_manager = GameManager(self._game_repository, parent=self)
         self._game_library = GameLibraryModel(
@@ -72,6 +74,11 @@ class ApplicationController(QObject):
     def bug_reports(self) -> BugReportModel:
         """Expose persisted bug reports to QML."""
         return self._bug_reports
+
+    @Property(QObject, constant=True)
+    def update_manager(self) -> UpdateManager:
+        """Expose the GitHub release updater to the top toolbar."""
+        return self._update_manager
 
     @Slot(str, result=str)
     def setting(self, key: str) -> str:

@@ -24,9 +24,9 @@ def _iso_time(timestamp: float) -> str:
 class _TrackedSession:
     game: Game
     session: GameSession
-    process: subprocess.Popen[bytes]
+    process: subprocess.Popen[bytes] | None
     known_processes: dict[int, float | None] = field(default_factory=dict)
-    steam: bool = False
+    external_launcher: bool = False
     game_seen: bool = False
     monitor_started: float = field(default_factory=time.monotonic)
 
@@ -49,16 +49,20 @@ class ProcessManager(QThread):
         self,
         game: Game,
         session: GameSession,
-        process: subprocess.Popen[bytes],
+        process: subprocess.Popen[bytes] | None,
         *,
-        steam: bool = False,
+        external_launcher: bool = False,
     ) -> None:
         """Add a successfully launched process to the monitoring set."""
         with self._lock:
             if any(item.game.id == game.id for item in self._sessions.values()):
                 raise RuntimeError(f"Game is already running: {game.name}")
-            tracked = _TrackedSession(game, session, process, steam=steam)
-            if not steam:
+            if not external_launcher and process is None:
+                raise ValueError("A direct game launch requires a process")
+            tracked = _TrackedSession(
+                game, session, process, external_launcher=external_launcher
+            )
+            if not external_launcher and process is not None:
                 tracked.known_processes[process.pid] = None
             self._sessions[session.id] = tracked
         if not self.isRunning():
@@ -100,12 +104,12 @@ class ProcessManager(QThread):
 
     def _poll_session(self, session_id: str, tracked: _TrackedSession) -> None:
         should_finish = False
-        if tracked.steam:
-            self._discover_steam_processes(tracked)
-        elif tracked.process.poll() is None:
+        if tracked.external_launcher:
+            self._discover_external_processes(tracked)
+        elif tracked.process is not None and tracked.process.poll() is None:
             self._discover_children(tracked)
         processes = self._read_processes(tracked)
-        if tracked.steam and processes and not tracked.game_seen:
+        if tracked.external_launcher and processes and not tracked.game_seen:
             tracked.game_seen = True
             tracked.session = replace(
                 tracked.session, process_id=processes[0].process_id
@@ -123,20 +127,21 @@ class ProcessManager(QThread):
                     processes=tuple(processes),
                 )
             )
-        if tracked.steam:
+        if tracked.external_launcher:
             should_finish = (tracked.game_seen and not processes) or (
                 not tracked.game_seen
                 and time.monotonic() - tracked.monitor_started > 120
             )
             if not should_finish:
                 return
-            exit_code = tracked.process.poll()
+            exit_code = tracked.process.poll() if tracked.process else None
             status = "exited" if tracked.game_seen else "launch_failed"
         else:
+            assert tracked.process is not None
             exit_code = tracked.process.poll()
             status = "exited"
         if (exit_code is None or processes) and (
-            not tracked.steam or not should_finish
+            not tracked.external_launcher or not should_finish
         ):
             return
         finished = self._repository.finish_session(
@@ -147,8 +152,8 @@ class ProcessManager(QThread):
         if finished is not None:
             self.session_finished.emit(finished)
 
-    def _discover_steam_processes(self, tracked: _TrackedSession) -> None:
-        """Find the real game process by its installed Steam library directory."""
+    def _discover_external_processes(self, tracked: _TrackedSession) -> None:
+        """Find a store-launched game process under its install directory."""
         if not tracked.game.install_directory:
             return
         root = os.path.normcase(os.path.abspath(tracked.game.install_directory))
@@ -182,6 +187,7 @@ class ProcessManager(QThread):
             return
 
     def _discover_children(self, tracked: _TrackedSession) -> None:
+        assert tracked.process is not None
         try:
             root = psutil.Process(tracked.process.pid)
             children = root.children(recursive=True)
@@ -195,7 +201,7 @@ class ProcessManager(QThread):
 
     def _read_processes(self, tracked: _TrackedSession) -> list[ProcessInfo]:
         processes: list[ProcessInfo] = []
-        root_exit_code = tracked.process.poll()
+        root_exit_code = tracked.process.poll() if tracked.process else None
         for process_id, expected_start in tuple(tracked.known_processes.items()):
             try:
                 process = psutil.Process(process_id)
@@ -247,7 +253,8 @@ class ProcessManager(QThread):
                 )
 
         if (
-            not tracked.steam
+            not tracked.external_launcher
+            and tracked.process is not None
             and root_exit_code is None
             and not any(item.process_id == tracked.process.pid for item in processes)
         ):

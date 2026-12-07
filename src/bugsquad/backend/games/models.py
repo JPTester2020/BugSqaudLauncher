@@ -17,6 +17,7 @@ class Game:
     last_played: str | None
     total_playtime: float
     steam_app_id: str | None = None
+    epic_app_name: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

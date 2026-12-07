@@ -8,6 +8,7 @@ from subprocess import TimeoutExpired
 
 from PySide6.QtCore import QObject, Signal
 
+from bugsquad.backend.games.epic import launch_epic_game
 from bugsquad.backend.games.game_launcher import (
     GameLauncher,
     GameLaunchError,
@@ -59,20 +60,32 @@ class GameManager(QObject):
                         "The selected launch profile does not belong to this game"
                     )
 
-            if game.steam_app_id:
+            if game.steam_app_id or game.epic_app_name:
                 if profile is not None:
+                    platform = "Epic Games" if game.epic_app_name else "Steam"
                     raise InvalidLaunchConfigurationError(
-                        "Launch profiles are not supported for Steam games yet"
+                        f"Launch profiles are not supported for {platform} games yet"
                     )
-                process = launch_steam_game(game.steam_app_id)
+                process = (
+                    launch_steam_game(game.steam_app_id) if game.steam_app_id else None
+                )
+                if game.epic_app_name:
+                    if not game.install_directory:
+                        raise GameLaunchError(
+                            "The Epic game is missing its install directory"
+                        )
+                    launch_epic_game(game.install_directory)
                 try:
                     session = self.repository.start_session(game.id, None, None)
-                    self.process_manager.add_session(game, session, process, steam=True)
+                    self.process_manager.add_session(
+                        game, session, process, external_launcher=True
+                    )
                 except Exception:
-                    try:
-                        process.terminate()
-                    except OSError:
-                        pass
+                    if process is not None:
+                        try:
+                            process.terminate()
+                        except OSError:
+                            pass
                     raise
                 self.game_launched.emit(session)
                 return session
